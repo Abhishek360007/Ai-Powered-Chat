@@ -103,7 +103,7 @@ export default function Sidebar({
         </div>
 
         <nav className="history" aria-label="Conversations">
-          {conversations.map((c) => (
+          {visibleConversations.map((c) => (
             <div
               key={c.id}
               className={`history-item ${c.id === activeId ? 'active' : ''}`}
