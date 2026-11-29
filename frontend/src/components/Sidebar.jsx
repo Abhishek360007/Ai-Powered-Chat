@@ -183,6 +183,11 @@ export default function Sidebar({
               )}
             </div>
           ))}
+          {visibleConversations.length === 0 && (
+            <p className="history-empty">
+              {normalizedQuery ? 'No matching chats.' : showArchived ? 'No archived chats.' : 'No chats yet.'}
+            </p>
+          )}
         </nav>
 
         <button className="theme-toggle" onClick={onToggleTheme}>
