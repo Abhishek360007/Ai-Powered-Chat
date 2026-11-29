@@ -1,4 +1,17 @@
-import { FiMessageSquare, FiMoon, FiPlus, FiSun, FiTrash2, FiX } from 'react-icons/fi';
+import { useState } from 'react';
+import {
+  FiArchive,
+  FiCheck,
+  FiEdit2,
+  FiMessageSquare,
+  FiMoon,
+  FiPlus,
+  FiSearch,
+  FiStar,
+  FiSun,
+  FiTrash2,
+  FiX,
+} from 'react-icons/fi';
 
 export default function Sidebar({
   open,
@@ -9,6 +22,9 @@ export default function Sidebar({
   onNew,
   onSelect,
   onDelete,
+  onRename,
+  onTogglePin,
+  onToggleArchive,
   onClose,
 }) {
   return (
