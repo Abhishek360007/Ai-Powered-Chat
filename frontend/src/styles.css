@@ -139,7 +139,21 @@ button {
   text-overflow: ellipsis;
 }
 
-.delete-btn {
+.pinned-icon {
+  color: var(--accent);
+  fill: color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+.history-actions {
+  display: flex;
+  flex-shrink: 0;
+  gap: 1px;
+}
+
+.history-action {
+  width: 22px;
+  height: 26px;
+  padding: 4px;
   opacity: 0;
 }
 
