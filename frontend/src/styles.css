@@ -143,8 +143,9 @@ button {
   opacity: 0;
 }
 
-.history-item:hover .delete-btn,
-.history-item.active .delete-btn {
+.history-item:hover .history-action,
+.history-item.active .history-action,
+.history-item:focus-within .history-action {
   opacity: 1;
 }
 
