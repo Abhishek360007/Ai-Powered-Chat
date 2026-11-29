@@ -44,7 +44,10 @@ export function useConversations() {
 
   const create = useCallback(() => {
     const fresh = newConversation();
-    setConversations((list) => [fresh, ...list.filter((c) => c.messages.length > 0)]);
+    setConversations((list) => [
+      fresh,
+      ...list.filter((c) => c.archived || c.messages.length > 0),
+    ]);
     setActiveId(fresh.id);
   }, []);
 
