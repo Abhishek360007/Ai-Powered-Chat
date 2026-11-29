@@ -63,6 +63,26 @@ export function useConversations() {
     [conversations, activeId],
   );
 
+  const rename = useCallback((id, title) => {
+    const trimmedTitle = title.trim();
+    if (!trimmedTitle) return;
+    setConversations((list) =>
+      list.map((c) => (c.id === id ? { ...c, title: trimmedTitle } : c)),
+    );
+  }, []);
+
+  const togglePinned = useCallback((id) => {
+    setConversations((list) =>
+      list.map((c) => (c.id === id ? { ...c, pinned: !c.pinned } : c)),
+    );
+  }, []);
+
+  const setArchived = useCallback((id, archived) => {
+    setConversations((list) =>
+      list.map((c) => (c.id === id ? { ...c, archived } : c)),
+    );
+  }, []);
+
   /** Applies `updater` to the messages of one conversation. */
   const updateMessages = useCallback((id, updater) => {
     setConversations((list) =>
@@ -81,5 +101,15 @@ export function useConversations() {
     );
   }, []);
 
-  return { conversations, active, setActiveId, create, remove, updateMessages };
+  return {
+    conversations,
+    active,
+    setActiveId,
+    create,
+    remove,
+    rename,
+    togglePinned,
+    setArchived,
+    updateMessages,
+  };
 }
