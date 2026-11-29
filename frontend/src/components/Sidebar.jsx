@@ -109,18 +109,78 @@ export default function Sidebar({
               className={`history-item ${c.id === activeId ? 'active' : ''}`}
               onClick={() => onSelect(c.id)}
             >
-              <FiMessageSquare className="history-icon" />
-              <span className="history-title">{c.title}</span>
-              <button
-                className="icon-btn delete-btn"
-                aria-label={`Delete ${c.title}`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDelete(c.id);
-                }}
-              >
-                <FiTrash2 />
-              </button>
+              {editingId === c.id ? (
+                <form
+                  className="history-rename-form"
+                  onClick={(event) => event.stopPropagation()}
+                  onSubmit={(event) => saveRename(event, c.id)}
+                >
+                  <input
+                    autoFocus
+                    value={editTitle}
+                    onChange={(event) => setEditTitle(event.target.value)}
+                    aria-label={`Rename ${c.title}`}
+                    onKeyDown={(event) => {
+                      if (event.key === 'Escape') setEditingId(null);
+                    }}
+                  />
+                  <button className="icon-btn history-action" type="submit" aria-label="Save name">
+                    <FiCheck />
+                  </button>
+                  <button
+                    className="icon-btn history-action"
+                    type="button"
+                    aria-label="Cancel rename"
+                    onClick={() => setEditingId(null)}
+                  >
+                    <FiX />
+                  </button>
+                </form>
+              ) : (
+                <>
+                  {c.pinned ? (
+                    <FiStar className="history-icon pinned-icon" />
+                  ) : (
+                    <FiMessageSquare className="history-icon" />
+                  )}
+                  <span className="history-title">{c.title}</span>
+                  <div className="history-actions" onClick={(event) => event.stopPropagation()}>
+                    <button
+                      className="icon-btn history-action"
+                      aria-label={`${c.pinned ? 'Unpin' : 'Pin'} ${c.title}`}
+                      aria-pressed={Boolean(c.pinned)}
+                      title={c.pinned ? 'Unpin chat' : 'Pin chat'}
+                      onClick={() => onTogglePin(c.id)}
+                    >
+                      <FiStar />
+                    </button>
+                    <button
+                      className="icon-btn history-action"
+                      aria-label={`Rename ${c.title}`}
+                      title="Rename chat"
+                      onClick={() => beginRename(c)}
+                    >
+                      <FiEdit2 />
+                    </button>
+                    <button
+                      className="icon-btn history-action"
+                      aria-label={`${c.archived ? 'Unarchive' : 'Archive'} ${c.title}`}
+                      title={c.archived ? 'Unarchive chat' : 'Archive chat'}
+                      onClick={() => onToggleArchive(c.id)}
+                    >
+                      <FiArchive />
+                    </button>
+                    <button
+                      className="icon-btn history-action delete-btn"
+                      aria-label={`Delete ${c.title}`}
+                      title="Delete chat"
+                      onClick={() => onDelete(c.id)}
+                    >
+                      <FiTrash2 />
+                    </button>
+                  </div>
+                </>
+              )}
             </div>
           ))}
         </nav>
