@@ -13,7 +13,17 @@ function initialTheme() {
 }
 
 export default function App() {
-  const { conversations, active, setActiveId, create, remove, updateMessages } = useConversations();
+  const {
+    conversations,
+    active,
+    setActiveId,
+    create,
+    remove,
+    rename,
+    togglePinned,
+    setArchived,
+    updateMessages,
+  } = useConversations();
   const [streaming, setStreaming] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [theme, setTheme] = useState(initialTheme);
@@ -79,6 +89,21 @@ export default function App() {
     remove(id);
   };
 
+  const toggleConversationArchive = (id) => {
+    const conversation = conversations.find((item) => item.id === id);
+    if (!conversation) return;
+
+    const shouldArchive = !conversation.archived;
+    setArchived(id, shouldArchive);
+
+    if (shouldArchive && id === active.id) {
+      if (streaming) stop();
+      const next = conversations.find((item) => item.id !== id && !item.archived);
+      if (next) setActiveId(next.id);
+      else create();
+    }
+  };
+
   const selectConversation = (id) => {
     if (streaming) stop();
     setActiveId(id);
@@ -102,6 +127,9 @@ export default function App() {
         onNew={newChat}
         onSelect={selectConversation}
         onDelete={deleteConversation}
+        onRename={rename}
+        onTogglePin={togglePinned}
+        onToggleArchive={toggleConversationArchive}
         onClose={() => setSidebarOpen(false)}
       />
 
