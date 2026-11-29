@@ -56,7 +56,9 @@ export function useConversations() {
       const rest = conversations.filter((c) => c.id !== id);
       const next = rest.length > 0 ? rest : [newConversation()];
       setConversations(next);
-      if (id === activeId) setActiveId(next[0].id);
+      if (id === activeId) {
+        setActiveId((rest.find((c) => !c.archived) ?? next[0]).id);
+      }
     },
     [conversations, activeId],
   );
