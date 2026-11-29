@@ -8,6 +8,8 @@ function newConversation() {
     title: 'New chat',
     messages: [],
     updatedAt: Date.now(),
+    pinned: false,
+    archived: false,
   };
 }
 
