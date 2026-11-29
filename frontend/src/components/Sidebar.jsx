@@ -74,6 +74,34 @@ export default function Sidebar({
           <FiPlus /> New chat
         </button>
 
+        <label className="history-search">
+          <FiSearch aria-hidden="true" />
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search chats and messages"
+            aria-label="Search chats and messages"
+          />
+        </label>
+
+        <div className="history-filter" aria-label="Conversation view">
+          <button
+            className={!showArchived ? 'selected' : ''}
+            aria-pressed={!showArchived}
+            onClick={() => setShowArchived(false)}
+          >
+            Chats
+          </button>
+          <button
+            className={showArchived ? 'selected' : ''}
+            aria-pressed={showArchived}
+            onClick={() => setShowArchived(true)}
+          >
+            <FiArchive /> Archived{archivedCount > 0 ? ` (${archivedCount})` : ''}
+          </button>
+        </div>
+
         <nav className="history" aria-label="Conversations">
           {conversations.map((c) => (
             <div
