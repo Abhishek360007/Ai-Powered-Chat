@@ -27,6 +27,37 @@ export default function Sidebar({
   onToggleArchive,
   onClose,
 }) {
+  const [query, setQuery] = useState('');
+  const [showArchived, setShowArchived] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [editTitle, setEditTitle] = useState('');
+
+  const archivedCount = conversations.filter((conversation) => conversation.archived).length;
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+  const visibleConversations = conversations
+    .filter((conversation) => Boolean(conversation.archived) === showArchived)
+    .filter((conversation) => {
+      if (!normalizedQuery) return true;
+      return (
+        conversation.title.toLocaleLowerCase().includes(normalizedQuery) ||
+        conversation.messages.some((message) =>
+          message.content?.toLocaleLowerCase().includes(normalizedQuery),
+        )
+      );
+    })
+    .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updatedAt - a.updatedAt);
+
+  const beginRename = (conversation) => {
+    setEditingId(conversation.id);
+    setEditTitle(conversation.title);
+  };
+
+  const saveRename = (event, id) => {
+    event.preventDefault();
+    if (editTitle.trim()) onRename(id, editTitle);
+    setEditingId(null);
+  };
+
   return (
     <>
       <div className={`backdrop ${open ? 'show' : ''}`} onClick={onClose} />
