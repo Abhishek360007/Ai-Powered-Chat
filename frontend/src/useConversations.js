@@ -20,6 +20,8 @@ function load() {
       // A reply that was still streaming when the page closed is no longer pending
       return saved.map((c) => ({
         ...c,
+        pinned: Boolean(c.pinned),
+        archived: Boolean(c.archived),
         messages: c.messages.map((m) => ({ ...m, pending: false })),
       }));
     }
