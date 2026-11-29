@@ -187,6 +187,12 @@ button {
   display: none;
 }
 
+@media (hover: none) {
+  .history-action {
+    opacity: 1;
+  }
+}
+
 /* ---------- Chat area ---------- */
 .chat {
   flex: 1;
