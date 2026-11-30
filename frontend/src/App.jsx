@@ -23,6 +23,7 @@ export default function App() {
     rename,
     togglePinned,
     setArchived,
+    restoreConversation,
     updateMessages,
   } = useConversations();
   const [streaming, setStreaming] = useState(false);
