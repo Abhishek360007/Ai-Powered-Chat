@@ -10,6 +10,7 @@ It is built with **Spring Boot 4 + Spring AI 2** on the backend and **React 19 +
 - **Streaming responses**: tokens appear as the model generates them (NDJSON stream).
 - **Conversation memory**: the assistant remembers earlier messages in each chat.
 - **Multiple chats**: a sidebar keeps your history, saved in the browser across reloads.
+- **Conversation backups**: download the current chat as Markdown or JSON, and restore JSON exports later.
 - **Rich Markdown**: tables, lists and code blocks, with a copy button on each code block.
 - **Stop & retry**: cancel a reply mid-stream, or retry one that failed.
 - **Dark / light theme**: follows your system setting by default, and you can switch it.
