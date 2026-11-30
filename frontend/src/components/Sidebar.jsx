@@ -2,7 +2,10 @@ import { useState } from 'react';
 import {
   FiArchive,
   FiCheck,
+  FiDownload,
   FiEdit2,
+  FiFileText,
+  FiFolder,
   FiMessageSquare,
   FiMoon,
   FiPlus,
