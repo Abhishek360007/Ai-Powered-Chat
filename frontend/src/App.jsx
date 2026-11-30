@@ -29,6 +29,7 @@ export default function App() {
   const [streaming, setStreaming] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [theme, setTheme] = useState(initialTheme);
+  const [importStatus, setImportStatus] = useState('');
   const abortRef = useRef(null);
 
   useEffect(() => {
