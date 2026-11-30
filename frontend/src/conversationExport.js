@@ -72,3 +72,13 @@ export function parseConversationImport(json) {
   };
 }
 
+export function downloadConversation(conversation, format) {
+  const isJson = format === 'json';
+  const content = isJson
+    ? exportConversationJson(conversation)
+    : exportConversationMarkdown(conversation);
+  const blob = new Blob([content], {
+    type: isJson ? 'application/json' : 'text/markdown',
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
