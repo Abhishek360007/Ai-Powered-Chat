@@ -57,3 +57,18 @@ export function parseConversationImport(json) {
   return {
     id: crypto.randomUUID(),
     title: conversation.title.trim(),
+    messages: conversation.messages.map((message) => ({
+      id: crypto.randomUUID(),
+      role: message.role,
+      content: message.content,
+      createdAt: Number.isFinite(message.createdAt) ? message.createdAt : Date.now(),
+      ...(typeof message.error === 'string' ? { error: message.error } : {}),
+      ...(message.stopped ? { stopped: true } : {}),
+      pending: false,
+    })),
+    updatedAt: Date.now(),
+    pinned: Boolean(conversation.pinned),
+    archived: false,
+  };
+}
+
