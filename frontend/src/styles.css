@@ -254,6 +254,52 @@ button {
   text-align: center;
 }
 
+.conversation-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.conversation-tools-heading {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.conversation-export {
+  display: flex;
+  gap: 6px;
+}
+
+.conversation-export button,
+.conversation-import {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.conversation-export button {
+  flex: 1;
+}
+
+.conversation-export button:hover,
+.conversation-import:hover {
+  border-color: var(--accent);
+}
+
+}
+
 .theme-toggle {
   display: flex;
   align-items: center;
