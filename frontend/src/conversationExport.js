@@ -42,3 +42,18 @@ export function parseConversationImport(json) {
   const { conversation } = data;
   if (
     typeof conversation.title !== 'string' ||
+    !conversation.title.trim() ||
+    !Array.isArray(conversation.messages) ||
+    !conversation.messages.every(
+      (message) =>
+        message &&
+        (message.role === 'user' || message.role === 'assistant') &&
+        typeof message.content === 'string',
+    )
+  ) {
+    throw new Error('The conversation file has an invalid title or messages.');
+  }
+
+  return {
+    id: crypto.randomUUID(),
+    title: conversation.title.trim(),
