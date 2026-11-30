@@ -115,6 +115,7 @@ export function useConversations() {
     rename,
     togglePinned,
     setArchived,
+    restoreConversation,
     updateMessages,
   };
 }
