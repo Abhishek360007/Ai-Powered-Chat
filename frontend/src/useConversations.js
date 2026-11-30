@@ -83,6 +83,11 @@ export function useConversations() {
     );
   }, []);
 
+  const restoreConversation = useCallback((conversation) => {
+    setConversations((list) => [conversation, ...list]);
+    setActiveId(conversation.id);
+  }, []);
+
   /** Applies `updater` to the messages of one conversation. */
   const updateMessages = useCallback((id, updater) => {
     setConversations((list) =>
