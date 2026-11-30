@@ -147,6 +147,8 @@ export default function App() {
         onRename={rename}
         onTogglePin={togglePinned}
         onToggleArchive={toggleConversationArchive}
+        onExport={(format) => downloadConversation(active, format)}
+        onImport={importConversation}
         onClose={() => setSidebarOpen(false)}
       />
 
