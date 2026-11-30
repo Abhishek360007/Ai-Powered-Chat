@@ -5,6 +5,7 @@ import MessageList from './components/MessageList.jsx';
 import Composer from './components/Composer.jsx';
 import { useConversations } from './useConversations.js';
 import { streamChat, clearConversation } from './api.js';
+import { downloadConversation, parseConversationImport } from './conversationExport.js';
 
 function initialTheme() {
   const saved = localStorage.getItem('nova.theme');
