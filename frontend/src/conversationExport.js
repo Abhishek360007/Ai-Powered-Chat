@@ -82,3 +82,14 @@ export function downloadConversation(conversation, format) {
   });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
+  const filename = conversation.title
+    .trim()
+    .replace(/[<>:"/\\|?*\u0000-\u001F]/g, '-')
+    .replace(/\s+/g, '-')
+    .slice(0, 80);
+
+  link.href = url;
+  link.download = `${filename || 'conversation'}.${isJson ? 'json' : 'md'}`;
+  link.click();
+  URL.revokeObjectURL(url);
+}
