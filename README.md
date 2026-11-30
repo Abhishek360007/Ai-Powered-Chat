@@ -85,6 +85,8 @@ npm run dev
 Open **http://localhost:5173**. The Vite dev server forwards `/api` calls to `http://localhost:8080`.
 If your backend runs on another port, set `API_PROXY_TARGET`, for example `API_PROXY_TARGET=http://localhost:8095 npm run dev`.
 
+Use the sidebar's **Current chat** controls to download the selected conversation as Markdown or JSON. **Import JSON** restores a Nova JSON export as a new conversation without replacing existing chats.
+
 ## Configuration
 
 | Variable               | Default                                       | Description                              |
