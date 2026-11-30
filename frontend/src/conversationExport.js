@@ -13,3 +13,17 @@ export function exportConversationJson(conversation) {
   );
 }
 
+export function exportConversationMarkdown(conversation) {
+  const messages = conversation.messages
+    .map((message) => {
+      const speaker = message.role === 'user' ? 'You' : 'Nova';
+      const time = Number.isFinite(message.createdAt)
+        ? `\n_${new Date(message.createdAt).toLocaleString()}_\n`
+        : '';
+      return `## ${speaker}${time}\n${message.content}`;
+    })
+    .join('\n\n---\n\n');
+
+  return `# ${conversation.title}\n\n${messages}\n`;
+}
+
