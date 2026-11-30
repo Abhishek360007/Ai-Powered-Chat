@@ -119,6 +119,19 @@ export default function App() {
     setSidebarOpen(false);
   };
 
+  const importConversation = async (file) => {
+    try {
+      const conversation = parseConversationImport(await file.text());
+      if (streaming) stop();
+      restoreConversation(conversation);
+      setImportStatus(`Imported "${conversation.title}".`);
+    } catch (error) {
+      setImportStatus(
+        error instanceof SyntaxError ? 'The selected file is not valid JSON.' : error.message,
+      );
+    }
+  };
+
   return (
     <div className="app">
       <Sidebar
