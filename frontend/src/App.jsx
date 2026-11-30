@@ -139,6 +139,7 @@ export default function App() {
         conversations={conversations}
         activeId={active.id}
         theme={theme}
+        importStatus={importStatus}
         onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
         onNew={newChat}
         onSelect={selectConversation}
