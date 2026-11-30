@@ -13,6 +13,8 @@ spring:
       base-url: ${AI_BASE_URL:http://localhost:11434/v1}
       api-key: ${AI_API_KEY:ollama}
       chat:
+        # Groq rejects reasoning_content when it is replayed in assistant history.
+        replay-reasoning-content: false
         options:
           model: ${AI_MODEL:llama3.2:3b}
           temperature: ${AI_TEMPERATURE:0.7}

@@ -59,7 +59,7 @@ Edit `.env` (see [`.env.example`](.env.example) for all options):
 | Provider | Cost | What to set |
 | -------- | ---- | ----------- |
 | **Ollama** (default) | Free, runs on your PC | `COMPOSE_PROFILES=ollama`, `AI_MODEL=llama3.2:3b` |
-| **Groq** | Free tier, very fast | `AI_BASE_URL=https://api.groq.com/openai/v1`, `AI_API_KEY=gsk_...`, `AI_MODEL=llama-3.3-70b-versatile` |
+| **Groq** | Free tier, very fast | `AI_BASE_URL=https://api.groq.com/openai/v1`, `AI_API_KEY=gsk_...`, `AI_MODEL=openai/gpt-oss-20b` |
 | **OpenAI** | Paid | `AI_BASE_URL=https://api.openai.com/v1`, `AI_API_KEY=sk-...`, `AI_MODEL=gpt-4o-mini` |
 
 ## Running locally (without Docker)
