@@ -21,6 +21,7 @@ export default function Sidebar({
   conversations,
   activeId,
   theme,
+  importStatus,
   onToggleTheme,
   onNew,
   onSelect,
@@ -28,6 +29,8 @@ export default function Sidebar({
   onRename,
   onTogglePin,
   onToggleArchive,
+  onExport,
+  onImport,
   onClose,
 }) {
   const [query, setQuery] = useState('');
