@@ -27,3 +27,18 @@ export function exportConversationMarkdown(conversation) {
   return `# ${conversation.title}\n\n${messages}\n`;
 }
 
+export function parseConversationImport(json) {
+  const data = JSON.parse(json);
+  if (
+    !data ||
+    data.format !== EXPORT_FORMAT ||
+    data.version !== EXPORT_VERSION ||
+    !data.conversation ||
+    typeof data.conversation !== 'object'
+  ) {
+    throw new Error('This file is not a supported Nova conversation export.');
+  }
+
+  const { conversation } = data;
+  if (
+    typeof conversation.title !== 'string' ||
