@@ -196,6 +196,34 @@ export default function Sidebar({
           )}
         </nav>
 
+        <section className="conversation-tools" aria-label="Conversation import and export">
+          <div className="conversation-tools-heading">Current chat</div>
+          <div className="conversation-export">
+            <button type="button" onClick={() => onExport('markdown')} title="Download as Markdown">
+              <FiFileText /> Markdown
+            </button>
+            <button type="button" onClick={() => onExport('json')} title="Download as JSON">
+              <FiDownload /> JSON
+            </button>
+          </div>
+          <label className="conversation-import">
+            <FiFolder /> Import JSON
+            <input
+              type="file"
+              accept=".json,application/json"
+              aria-label="Import a Nova conversation JSON file"
+              onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) onImport(file);
+                event.target.value = '';
+              }}
+            />
+          </label>
+          <p className="import-status" role="status" aria-live="polite">
+            {importStatus}
+          </p>
+        </section>
+
         <button className="theme-toggle" onClick={onToggleTheme}>
           {theme === 'dark' ? <FiSun /> : <FiMoon />}
           {theme === 'dark' ? 'Light mode' : 'Dark mode'}
