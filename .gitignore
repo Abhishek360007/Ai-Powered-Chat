@@ -1,4 +1,6 @@
 .env
+/backend/data/
+/data/
 .idea/
 .vscode/
 *.iml
