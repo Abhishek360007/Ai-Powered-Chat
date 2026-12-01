@@ -13,7 +13,7 @@ function newConversation() {
   };
 }
 
-function load() {
+export function loadLocalConversations() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
     if (Array.isArray(saved) && saved.length > 0) {
@@ -32,13 +32,17 @@ function load() {
 }
 
 /** Keeps every conversation in localStorage so chats survive a page reload. */
-export function useConversations() {
-  const [conversations, setConversations] = useState(load);
-  const [activeId, setActiveId] = useState(() => conversations[0].id);
+export function useConversations(accountHistory) {
+  const [conversations, setConversations] = useState(() =>
+    accountHistory ? withDraft(accountHistory.conversations) : loadLocalConversations(),
+  );
+  const [activeId, setActiveId] = useState(() =>
+    (conversations.find((c) => !c.archived) ?? conversations[0]).id,
+  );
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations));
-  }, [conversations]);
+    if (!accountHistory) localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations));
+  }, [accountHistory, conversations]);
 
   const active = conversations.find((c) => c.id === activeId) ?? conversations[0];
 
@@ -88,6 +92,22 @@ export function useConversations() {
     setActiveId(conversation.id);
   }, []);
 
+  const replaceConversations = useCallback((list) => {
+    setConversations((current) => {
+      const drafts = current.filter((c) => !isSavedConversation(c));
+      return withDraft([...drafts, ...list]);
+    });
+  }, []);
+
+  const copyLocalConversations = useCallback(() => {
+    const copies = loadLocalConversations().filter(isSavedConversation).map((conversation) => ({
+      ...conversation,
+      id: crypto.randomUUID(),
+    }));
+    setConversations((list) => [...copies, ...list]);
+    if (copies[0]) setActiveId(copies[0].id);
+  }, []);
+
   /** Applies `updater` to the messages of one conversation. */
   const updateMessages = useCallback((id, updater) => {
     setConversations((list) =>
@@ -116,6 +136,16 @@ export function useConversations() {
     togglePinned,
     setArchived,
     restoreConversation,
+    replaceConversations,
+    copyLocalConversations,
     updateMessages,
   };
+}
+
+export function isSavedConversation(c) {
+  return c.messages.length > 0 || c.pinned || c.archived || c.title !== 'New chat';
+}
+
+function withDraft(list) {
+  return list.length ? list : [newConversation()];
 }
