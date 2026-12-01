@@ -38,7 +38,7 @@ export default function MessageList({ messages, onSuggestion, onRetry, disabled 
   return (
     <section className="messages" aria-live="polite">
       {messages.map((m) => (
-        <Message key={m.id} message={m} onRetry={() => onRetry(m.id)} canRetry={!disabled} />
+        <Message key={m.id} message={m} onRetry={() => onRetry(m.id)} canRetry={!disabled && m === last} />
       ))}
       <div ref={endRef} />
     </section>
