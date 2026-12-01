@@ -55,6 +55,98 @@ button {
   height: 100%;
 }
 
+.account-loading {
+  display: grid;
+  height: 100%;
+  place-content: center;
+  justify-items: center;
+  color: var(--muted);
+}
+
+.account-panel {
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.account-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.account-heading strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.account-panel p {
+  margin: 5px 0 0;
+  color: var(--muted);
+}
+
+.account-link {
+  background: transparent;
+  border: 0;
+  padding: 4px 0;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.account-link:disabled {
+  opacity: .55;
+  cursor: default;
+}
+
+.account-dialog {
+  width: min(420px, calc(100% - 32px));
+  padding: 24px;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+}
+
+.account-dialog::backdrop {
+  background: rgb(0 0 0 / 60%);
+}
+
+.account-dialog h2 {
+  margin: 0;
+}
+
+.account-dialog > p, .account-form small {
+  color: var(--muted);
+}
+
+.account-form, .account-form label {
+  display: grid;
+  gap: 8px;
+}
+
+.account-form {
+  gap: 14px;
+  margin: 20px 0 12px;
+}
+
+.account-form input {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  color: var(--text);
+  font: inherit;
+}
+
+.account-panel .account-error, .account-error {
+  color: var(--danger);
+}
+
 /* ---------- Sidebar ---------- */
 .sidebar {
   width: 280px;
