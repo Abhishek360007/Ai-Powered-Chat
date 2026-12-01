@@ -3,8 +3,10 @@ import { FiMenu } from 'react-icons/fi';
 import Sidebar from './components/Sidebar.jsx';
 import MessageList from './components/MessageList.jsx';
 import Composer from './components/Composer.jsx';
-import { useConversations } from './useConversations.js';
-import { streamChat, clearConversation } from './api.js';
+import AccountDialog from './components/AccountDialog.jsx';
+import { isSavedConversation, loadLocalConversations, useConversations } from './useConversations.js';
+import { useHistorySync } from './useHistorySync.js';
+import { accountRequest, streamChat, clearConversation } from './api.js';
 import { downloadConversation, parseConversationImport } from './conversationExport.js';
 
 function initialTheme() {
@@ -14,6 +16,70 @@ function initialTheme() {
 }
 
 export default function App() {
+  const [account, setAccount] = useState(undefined);
+  const [accountError, setAccountError] = useState('');
+  const [accountDialog, setAccountDialog] = useState(false);
+  const [theme, setTheme] = useState(initialTheme);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('nova.theme', theme);
+  }, [theme]);
+
+  const loadAccount = async (username) => {
+    setAccountError('');
+    try {
+      const name = username ?? (await accountRequest()).username;
+      const history = name ? await accountRequest('/history', { username: name }) : null;
+      setAccount(name ? { username: name, history } : null);
+    } catch (error) {
+      setAccountError(error.message);
+    }
+  };
+
+  useEffect(() => { void loadAccount(); }, []);
+
+  const signOut = async () => {
+    try {
+      await accountRequest('/logout', { method: 'POST', username: account.username });
+      setAccount(null);
+      setAccountError('');
+    } catch (error) {
+      if (error.status === 401) setAccount(null);
+      else setAccountError(error.message);
+    }
+  };
+
+  if (account === undefined) {
+    return <main className="account-loading">
+      <img src="/favicon.svg" alt="" width="44" height="44" />
+      <p role="status">{accountError || 'Loading Nova…'}</p>
+      {accountError && <button className="new-chat" onClick={() => loadAccount()}>Try again</button>}
+    </main>;
+  }
+
+  return <>
+    <ChatWorkspace
+      key={account ? `account:${account.username}` : 'guest'}
+      account={account}
+      accountError={accountError}
+      onSignIn={() => setAccountDialog(true)}
+      onSignOut={signOut}
+      theme={theme}
+      onToggleTheme={() => setTheme((value) => value === 'dark' ? 'light' : 'dark')}
+    />
+    {accountDialog && <AccountDialog
+      onClose={() => setAccountDialog(false)}
+      onSignIn={(username) => {
+        setAccountDialog(false);
+        setAccount(undefined);
+        void loadAccount(username);
+      }}
+    />}
+  </>;
+}
+
+function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onToggleTheme }) {
   const {
     conversations,
     active,
@@ -24,22 +90,25 @@ export default function App() {
     togglePinned,
     setArchived,
     restoreConversation,
+    replaceConversations,
+    copyLocalConversations,
     updateMessages,
-  } = useConversations();
+  } = useConversations(account?.history);
   const [streaming, setStreaming] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [theme, setTheme] = useState(initialTheme);
   const [importStatus, setImportStatus] = useState('');
   const abortRef = useRef(null);
+  const sync = useHistorySync(account, conversations, streaming, replaceConversations);
+  const canCopyLocal = account && !conversations.some(isSavedConversation) &&
+    loadLocalConversations().some(isSavedConversation);
 
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem('nova.theme', theme);
-  }, [theme]);
-
-  const send = async (text) => {
+  const send = async (text, priorMessages = active.messages) => {
     const conversationId = active.id;
     const replyId = crypto.randomUUID();
+    const history = account ? priorMessages
+      .filter((m) => m.content.trim() && !m.error && !m.pending && !m.stopped)
+      .slice(-20)
+      .map(({ role, content }) => ({ role, content: content.slice(0, 16000) })) : undefined;
 
     updateMessages(conversationId, (messages) => [
       ...messages,
@@ -60,6 +129,7 @@ export default function App() {
       await streamChat({
         message: text,
         conversationId,
+        history,
         signal: controller.signal,
         onToken: (token) => patchReply((m) => ({ content: m.content + token })),
       });
@@ -81,14 +151,14 @@ export default function App() {
     const prompt = active.messages[index - 1];
     if (!prompt || prompt.role !== 'user') return;
     updateMessages(active.id, (messages) => messages.filter((_, i) => i < index - 1));
-    send(prompt.content);
+    send(prompt.content, active.messages.slice(0, index - 1));
   };
 
   const stop = () => abortRef.current?.abort();
 
   const deleteConversation = (id) => {
     if (streaming && id === active.id) stop();
-    clearConversation(id);
+    if (!account) clearConversation(id);
     remove(id);
   };
 
@@ -140,7 +210,7 @@ export default function App() {
         activeId={active.id}
         theme={theme}
         importStatus={importStatus}
-        onToggleTheme={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+        onToggleTheme={onToggleTheme}
         onNew={newChat}
         onSelect={selectConversation}
         onDelete={deleteConversation}
@@ -150,6 +220,25 @@ export default function App() {
         onExport={(format) => downloadConversation(active, format)}
         onImport={importConversation}
         onClose={() => setSidebarOpen(false)}
+        accountPanel={account ? (
+          <section className="account-panel" aria-label="Account and sync">
+            <div className="account-heading">
+              <strong>{account.username}</strong>
+              <button className="account-link" disabled={sync.unsaved || sync.pending} onClick={onSignOut}>Sign out</button>
+            </div>
+            <p role="status" className={sync.message || accountError ? 'account-error' : ''}>
+              {accountError || sync.message || (sync.unsaved ? 'Saving chats…' : 'Chats synced')}
+            </p>
+            {sync.conflict && <button className="account-link" onClick={() => {
+              if (window.confirm('Reload synced history and discard unsaved changes on this device?')) void sync.reload();
+            }}>Reload synced history</button>}
+            {canCopyLocal && <button className="account-link" onClick={copyLocalConversations}>
+              Copy chats from this browser
+            </button>}
+          </section>
+        ) : (
+          <button className="new-chat" onClick={onSignIn} disabled={streaming}>Sign in to sync chats</button>
+        )}
       />
 
       <main className="chat">
