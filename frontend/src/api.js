@@ -4,11 +4,11 @@ const API_BASE = import.meta.env.VITE_API_URL ?? '';
  * Sends a message and streams the reply.
  * The backend answers with newline-delimited JSON: one {content, done, error} object per line.
  */
-export async function streamChat({ message, conversationId, onToken, signal }) {
+export async function streamChat({ message, conversationId, history, onToken, signal }) {
   const response = await fetch(`${API_BASE}/api/chat/stream`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message, conversationId }),
+    body: JSON.stringify({ message, conversationId, history }),
     signal,
   });
 
@@ -27,11 +27,13 @@ export async function streamChat({ message, conversationId, onToken, signal }) {
   const decoder = new TextDecoder();
   let buffer = '';
 
+  let completed = false;
   const handleLine = (line) => {
     if (!line.trim()) return;
     const chunk = JSON.parse(line);
     if (chunk.error) throw new Error(chunk.error);
     if (chunk.content) onToken(chunk.content);
+    if (chunk.done) completed = true;
   };
 
   while (true) {
@@ -44,6 +46,31 @@ export async function streamChat({ message, conversationId, onToken, signal }) {
   }
   buffer += decoder.decode();
   handleLine(buffer);
+  if (!completed) throw new Error('The reply was interrupted. Try again.');
+}
+
+export async function accountRequest(path = '', { method = 'GET', body, username } = {}) {
+  const response = await fetch(`${API_BASE}/api/account${path}`, {
+    method,
+    credentials: 'same-origin',
+    cache: 'no-store',
+    headers: {
+      'X-Nova-Request': '1',
+      ...(username ? { 'X-Nova-Account': username } : {}),
+      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  if (!response.ok) {
+    const detail = await response.json().catch(() => null);
+    const fallback = response.status === 429
+      ? 'Too many sign-in attempts. Wait a minute and try again.'
+      : 'Account service is unavailable. Try again.';
+    const error = new Error(detail?.message || fallback);
+    error.status = response.status;
+    throw error;
+  }
+  return response.status === 204 ? undefined : response.json();
 }
 
 export async function clearConversation(conversationId) {
