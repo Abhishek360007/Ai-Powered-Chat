@@ -10,6 +10,7 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.stream.Collectors;
@@ -37,6 +38,11 @@ public class GlobalExceptionHandler {
         log.error("Chat request failed", ex);
         return build(HttpStatus.SERVICE_UNAVAILABLE,
                 "The AI service is unavailable right now. Please try again in a moment.");
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ErrorResponse> handleStatus(ResponseStatusException ex) {
+        return build(HttpStatus.valueOf(ex.getStatusCode().value()), ex.getReason());
     }
 
     private static ResponseEntity<ErrorResponse> build(HttpStatus status, String message) {
