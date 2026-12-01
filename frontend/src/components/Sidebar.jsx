@@ -22,6 +22,7 @@ export default function Sidebar({
   activeId,
   theme,
   importStatus,
+  accountPanel,
   onToggleTheme,
   onNew,
   onSelect,
@@ -224,6 +225,7 @@ export default function Sidebar({
           </p>
         </section>
 
+        {accountPanel}
         <button className="theme-toggle" onClick={onToggleTheme}>
           {theme === 'dark' ? <FiSun /> : <FiMoon />}
           {theme === 'dark' ? 'Light mode' : 'Dark mode'}
