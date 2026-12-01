@@ -35,6 +35,9 @@ public class ChatController {
     @PostMapping(value = "/stream", consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_NDJSON_VALUE)
     public Flux<ChatChunk> stream(@Valid @RequestBody ChatRequest request) {
+        if (request.history() != null) {
+            return chatService.streamWithHistory(request.message(), request.conversationId(), request.history());
+        }
         return chatService.stream(request.message(), request.conversationId());
     }
 
