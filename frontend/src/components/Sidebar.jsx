@@ -1,43 +1,116 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   FiArchive,
   FiCheck,
-  FiDownload,
   FiEdit2,
-  FiFileText,
-  FiFolder,
   FiMessageSquare,
-  FiMoon,
   FiPlus,
   FiSearch,
+  FiSidebar,
   FiStar,
-  FiSun,
   FiTrash2,
   FiX,
 } from 'react-icons/fi';
+
+const SIDEBAR_WIDTH_KEY = 'nova.sidebar-width';
+const DEFAULT_WIDTH = 260;
+const MIN_WIDTH = 220;
+const MAX_WIDTH = 520;
+
+function maxSidebarWidth() {
+  return Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, window.innerWidth - 460));
+}
+
+function savedSidebarWidth() {
+  const saved = Number(localStorage.getItem(SIDEBAR_WIDTH_KEY));
+  return saved >= MIN_WIDTH && saved <= MAX_WIDTH ? saved : DEFAULT_WIDTH;
+}
 
 export default function Sidebar({
   open,
   conversations,
   activeId,
-  theme,
-  importStatus,
   accountPanel,
-  onToggleTheme,
   onNew,
   onSelect,
   onDelete,
   onRename,
   onTogglePin,
   onToggleArchive,
-  onExport,
-  onImport,
   onClose,
+  onHide,
+  hideButtonRef,
 }) {
   const [query, setQuery] = useState('');
   const [showArchived, setShowArchived] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [editTitle, setEditTitle] = useState('');
+  const closeButton = useRef(null);
+  const [preferredWidth, setPreferredWidth] = useState(savedSidebarWidth);
+  const [maxWidth, setMaxWidth] = useState(maxSidebarWidth);
+  const [resizing, setResizing] = useState(false);
+  const drag = useRef(null);
+  const width = Math.min(preferredWidth, maxWidth);
+
+  useEffect(() => {
+    const updateMaxWidth = () => setMaxWidth(maxSidebarWidth());
+    window.addEventListener('resize', updateMaxWidth);
+    return () => window.removeEventListener('resize', updateMaxWidth);
+  }, []);
+
+  const clampWidth = (value) => Math.max(MIN_WIDTH, Math.min(maxWidth, Math.round(value)));
+
+  const saveWidth = (value) => {
+    setPreferredWidth(value);
+    localStorage.setItem(SIDEBAR_WIDTH_KEY, String(value));
+  };
+
+  const startResize = (event) => {
+    if (event.button !== 0 || (event.pointerType === 'mouse' && !(event.buttons & 1)) || drag.current) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = { pointerId: event.pointerId, startX: event.clientX, startWidth: width, preferredWidth, width };
+    setResizing(true);
+  };
+
+  const finishResize = (event) => {
+    const gesture = drag.current;
+    if (gesture?.pointerId !== event.pointerId) return;
+    drag.current = null;
+    setResizing(false);
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    if (gesture.width !== gesture.startWidth) saveWidth(gesture.width);
+  };
+
+  const moveResize = (event) => {
+    const gesture = drag.current;
+    if (gesture?.pointerId !== event.pointerId) return;
+    // A mouse may keep emitting pointer events if another button is still held.
+    if (event.pointerType === 'mouse' && !(event.buttons & 1)) {
+      finishResize(event);
+      return;
+    }
+    gesture.width = clampWidth(gesture.startWidth + event.clientX - gesture.startX);
+    setPreferredWidth(gesture.width === gesture.startWidth ? gesture.preferredWidth : gesture.width);
+  };
+
+  const resizeWithKeyboard = (event) => {
+    const widths = {
+      ArrowLeft: width - 16,
+      ArrowRight: width + 16,
+      Home: MIN_WIDTH,
+      End: maxWidth,
+    };
+    if (!Object.hasOwn(widths, event.key)) return;
+    event.preventDefault();
+    saveWidth(clampWidth(widths[event.key]));
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    closeButton.current?.focus();
+  }, [open]);
 
   const archivedCount = conversations.filter((conversation) => conversation.archived).length;
   const normalizedQuery = query.trim().toLocaleLowerCase();
@@ -67,12 +140,20 @@ export default function Sidebar({
 
   return (
     <>
-      <div className={`backdrop ${open ? 'show' : ''}`} onClick={onClose} />
-      <aside className={`sidebar ${open ? 'open' : ''}`}>
+      <div className={`backdrop ${open ? 'show' : ''}`} onClick={onClose} aria-hidden="true" />
+      <aside id="chat-sidebar" className={`sidebar ${open ? 'open' : ''} ${resizing ? 'is-resizing' : ''}`}
+        style={{ '--sidebar-width': `${width}px` }} aria-label="Chat history"
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && open && !editingId) onClose();
+        }}>
         <div className="brand">
           <img src="/favicon.svg" alt="" className="brand-logo" />
           <span>Nova</span>
-          <button className="icon-btn close-btn" onClick={onClose} aria-label="Close sidebar">
+          <button className="icon-btn hide-sidebar-btn" ref={hideButtonRef} onClick={onHide}
+            aria-label="Hide sidebar" title="Hide sidebar" aria-controls="chat-sidebar" aria-expanded="true">
+            <FiSidebar />
+          </button>
+          <button className="icon-btn close-btn" ref={closeButton} onClick={onClose} aria-label="Close sidebar">
             <FiX />
           </button>
         </div>
@@ -81,13 +162,14 @@ export default function Sidebar({
           <FiPlus /> New chat
         </button>
 
+        <h2 className="history-heading">History</h2>
         <label className="history-search">
           <FiSearch aria-hidden="true" />
           <input
             type="search"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search chats and messages"
+            placeholder="Search chats"
             aria-label="Search chats and messages"
           />
         </label>
@@ -114,12 +196,10 @@ export default function Sidebar({
             <div
               key={c.id}
               className={`history-item ${c.id === activeId ? 'active' : ''}`}
-              onClick={() => onSelect(c.id)}
             >
               {editingId === c.id ? (
                 <form
                   className="history-rename-form"
-                  onClick={(event) => event.stopPropagation()}
                   onSubmit={(event) => saveRename(event, c.id)}
                 >
                   <input
@@ -145,13 +225,12 @@ export default function Sidebar({
                 </form>
               ) : (
                 <>
-                  {c.pinned ? (
-                    <FiStar className="history-icon pinned-icon" />
-                  ) : (
-                    <FiMessageSquare className="history-icon" />
-                  )}
-                  <span className="history-title">{c.title}</span>
-                  <div className="history-actions" onClick={(event) => event.stopPropagation()}>
+                  <button className="history-select" onClick={() => onSelect(c.id)}
+                    aria-current={c.id === activeId ? 'page' : undefined} title={c.title}>
+                    {c.pinned ? <FiStar className="history-icon pinned-icon" /> : <FiMessageSquare className="history-icon" />}
+                    <span className="history-title">{c.title}</span>
+                  </button>
+                  <div className="history-actions">
                     <button
                       className="icon-btn history-action"
                       aria-label={`${c.pinned ? 'Unpin' : 'Pin'} ${c.title}`}
@@ -181,7 +260,9 @@ export default function Sidebar({
                       className="icon-btn history-action delete-btn"
                       aria-label={`Delete ${c.title}`}
                       title="Delete chat"
-                      onClick={() => onDelete(c.id)}
+                      onClick={() => {
+                        if (window.confirm(`Delete “${c.title}”?`)) onDelete(c.id);
+                      }}
                     >
                       <FiTrash2 />
                     </button>
@@ -197,39 +278,15 @@ export default function Sidebar({
           )}
         </nav>
 
-        <section className="conversation-tools" aria-label="Conversation import and export">
-          <div className="conversation-tools-heading">Current chat</div>
-          <div className="conversation-export">
-            <button type="button" onClick={() => onExport('markdown')} title="Download as Markdown">
-              <FiFileText /> Markdown
-            </button>
-            <button type="button" onClick={() => onExport('json')} title="Download as JSON">
-              <FiDownload /> JSON
-            </button>
-          </div>
-          <label className="conversation-import">
-            <FiFolder /> Import JSON
-            <input
-              type="file"
-              accept=".json,application/json"
-              aria-label="Import a Nova conversation JSON file"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) onImport(file);
-                event.target.value = '';
-              }}
-            />
-          </label>
-          <p className="import-status" role="status" aria-live="polite">
-            {importStatus}
-          </p>
-        </section>
-
-        {accountPanel}
-        <button className="theme-toggle" onClick={onToggleTheme}>
-          {theme === 'dark' ? <FiSun /> : <FiMoon />}
-          {theme === 'dark' ? 'Light mode' : 'Dark mode'}
-        </button>
+        <div className="sidebar-footer">{accountPanel}</div>
+        <div className="sidebar-resize-handle" role="separator" tabIndex={0}
+          aria-label="Resize chat sidebar" aria-controls="chat-sidebar" aria-orientation="vertical"
+          aria-valuemin={MIN_WIDTH} aria-valuemax={maxWidth} aria-valuenow={width}
+          aria-valuetext={`${width} pixels wide`}
+          title="Hold the left mouse button and drag, or use Left and Right arrows."
+          onPointerDown={startResize} onPointerMove={moveResize} onPointerUp={finishResize}
+          onPointerCancel={finishResize} onLostPointerCapture={finishResize}
+          onKeyDown={resizeWithKeyboard} />
       </aside>
     </>
   );
