@@ -1,0 +1,64 @@
+import { useEffect, useRef } from 'react';
+import { FiX } from 'react-icons/fi';
+
+export const DEFAULT_SETTINGS = { model: '', temperature: null, maxTokens: null };
+const LENGTHS = [
+  { value: '', label: 'Model default' },
+  { value: 768, label: 'Short · 768 tokens' },
+  { value: 1536, label: 'Medium · 1,536 tokens' },
+  { value: 3072, label: 'Long · 3,072 tokens' },
+];
+
+export default function ResponseSettings({ catalog, settings, onChange, onClose, error, onRetry }) {
+  const dialog = useRef(null);
+  useEffect(() => {
+    const element = dialog.current;
+    element.showModal();
+    return () => element.close();
+  }, []);
+
+  const temperature = settings.temperature ?? catalog?.defaultTemperature ?? 0.7;
+
+  return (
+    <dialog className="account-dialog settings-dialog" ref={dialog} aria-labelledby="settings-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}>
+      <div className="account-heading">
+        <h2 id="settings-title">Response settings</h2>
+        <button className="icon-btn" type="button" aria-label="Close settings" onClick={onClose}><FiX /></button>
+      </div>
+      <p>Applies to new replies and regenerations in this browser.</p>
+      <fieldset className="settings-fields" disabled={!catalog}>
+        <label>Model
+          <select value={catalog?.models.includes(settings.model) ? settings.model : ''} onChange={(event) =>
+            onChange({ ...settings, model: event.target.value })}>
+            <option value="">{catalog ? `${catalog.defaultModel} (server default)` : 'Loading models…'}</option>
+            {catalog?.models.filter((model) => model !== catalog.defaultModel).map((model) =>
+              <option key={model} value={model}>{model}</option>)}
+          </select>
+        </label>
+        <label>
+          <span className="settings-range-label">Temperature <output>{temperature.toFixed(1)}</output></span>
+          <input type="range" min="0" max="2" step="0.1" value={temperature}
+            onChange={(event) => onChange({ ...settings, temperature: Number(event.target.value) })} />
+          <small>Lower for more predictable replies. Higher for more variety.</small>
+        </label>
+        <label>Response length
+          <select value={settings.maxTokens ?? ''} onChange={(event) => onChange({
+            ...settings, maxTokens: event.target.value ? Number(event.target.value) : null,
+          })}>
+            {LENGTHS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+          </select>
+          <small>A token limit caps generation. Some models also count reasoning tokens.</small>
+        </label>
+      </fieldset>
+      {error && <p className="account-error" role="alert">{error} <button className="account-link" onClick={onRetry}>Try again</button></p>}
+      <div className="settings-footer">
+        <button className="account-link" onClick={() => onChange(DEFAULT_SETTINGS)}>Reset to defaults</button>
+        <button className="new-chat" onClick={onClose}>Done</button>
+      </div>
+    </dialog>
+  );
+}
