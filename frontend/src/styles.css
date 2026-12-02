@@ -619,3 +619,42 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 }
 
 .account-panel .account-error, .account-error { color: var(--danger); }
+
+.settings-fields {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+  margin: 20px 0;
+  padding: 0;
+  border: 0;
+}
+
+.settings-fields label { display: grid; gap: 8px; font-size: 13px; font-weight: 650; }
+.settings-fields small { color: var(--muted); font-weight: 400; }
+.settings-fields input[type='range'] { width: 100%; margin: 0; accent-color: var(--accent); }
+.settings-range-label { display: flex; justify-content: space-between; align-items: center; }
+.settings-range-label output { font-variant-numeric: tabular-nums; color: var(--accent); }
+
+.settings-fields select, .message-edit textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--page);
+  color: var(--text);
+}
+
+.settings-footer, .message-edit-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.settings-footer { justify-content: space-between; }
+.message-edit { width: min(480px, 57vw); }
+.message-edit textarea { display: block; resize: vertical; margin-bottom: 8px; font-size: 16px; }
+.message-edit .new-chat { min-height: 33px; font-size: 12px; }
+.copy-btn:disabled { opacity: .55; }
