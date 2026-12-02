@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { FiAlertTriangle, FiCheck, FiCopy, FiRefreshCw, FiUser } from 'react-icons/fi';
+import { FiAlertTriangle, FiCheck, FiCopy, FiEdit2, FiRefreshCw, FiUser } from 'react-icons/fi';
 
 function CopyButton({ text, label = 'Copy' }) {
   const [copied, setCopied] = useState(false);
@@ -45,8 +45,14 @@ function formatTime(ts) {
   return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-export default function Message({ message, onRetry, canRetry }) {
+export default function Message({ message, onEdit, onRegenerate, disabled, canRegenerate }) {
   const isUser = message.role === 'user';
+  const [edit, setEdit] = useState(null);
+
+  const submitEdit = (event) => {
+    event.preventDefault();
+    if (!disabled && edit.trim() && onEdit(edit.trim())) setEdit(null);
+  };
 
   return (
     <article className={`message ${isUser ? 'user' : 'assistant'}`}>
@@ -55,8 +61,21 @@ export default function Message({ message, onRetry, canRetry }) {
       </div>
 
       <div className="bubble-wrap">
+        <div className="message-speaker">{isUser ? 'You' : 'Nova'}</div>
         <div className="bubble">
-          {isUser ? (
+          {edit !== null ? (
+            <form className="message-edit" onSubmit={submitEdit}>
+              <textarea autoFocus aria-label="Edit prompt" maxLength={4000} rows={3}
+                value={edit} onChange={(event) => setEdit(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Escape') setEdit(null);
+                }} />
+              <div className="message-edit-actions">
+                <button className="copy-btn" type="button" onClick={() => setEdit(null)}>Cancel</button>
+                <button className="new-chat" disabled={disabled || !edit.trim()}>Save and regenerate</button>
+              </div>
+            </form>
+          ) : isUser ? (
             <p className="plain">{message.content}</p>
           ) : message.pending && !message.content ? (
             <span className="typing" aria-label="Nova is typing">
@@ -84,10 +103,15 @@ export default function Message({ message, onRetry, canRetry }) {
         <div className="meta">
           <span>{formatTime(message.createdAt)}</span>
           {!isUser && !message.pending && message.content && <CopyButton text={message.content} />}
-          {!isUser && message.error && canRetry && (
-            <button className="copy-btn" onClick={onRetry}>
+          {isUser && edit === null && (
+            <button className="copy-btn" disabled={disabled} onClick={() => setEdit(message.content)}>
+              <FiEdit2 /><span>Edit</span>
+            </button>
+          )}
+          {!isUser && canRegenerate && (
+            <button className="copy-btn" disabled={disabled} onClick={onRegenerate}>
               <FiRefreshCw />
-              <span>Retry</span>
+              <span>{message.error ? 'Retry' : 'Regenerate'}</span>
             </button>
           )}
         </div>
