@@ -1,46 +1,32 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import Message from './Message.jsx';
 
-const SUGGESTIONS = [
-  'Explain how virtual threads work in Java',
-  'Write a React hook that debounces a value',
-  'What is the difference between REST and GraphQL?',
-  'Give me 5 tips to write cleaner code',
-];
-
-export default function MessageList({ messages, onSuggestion, onRetry, disabled }) {
-  const endRef = useRef(null);
+export default function MessageList({ messages, onEdit, onRegenerate, disabled }) {
+  const scroller = useRef(null);
+  const follow = useRef(true);
   const last = messages.at(-1);
 
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-  }, [messages.length, last?.content]);
-
-  if (messages.length === 0) {
-    return (
-      <section className="messages empty">
-        <div className="welcome">
-          <img src="/favicon.svg" alt="" className="welcome-logo" />
-          <h2>Hi, I'm Nova</h2>
-          <p>Ask me anything: code, concepts, ideas or quick answers.</p>
-          <div className="suggestions">
-            {SUGGESTIONS.map((s) => (
-              <button key={s} className="suggestion" onClick={() => onSuggestion(s)} disabled={disabled}>
-                {s}
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
-    );
-  }
+  useLayoutEffect(() => {
+    const element = scroller.current;
+    if (follow.current) element.scrollTop = element.scrollHeight;
+  }, [messages]);
 
   return (
-    <section className="messages" aria-live="polite">
-      {messages.map((m) => (
-        <Message key={m.id} message={m} onRetry={() => onRetry(m.id)} canRetry={!disabled && m === last} />
-      ))}
-      <div ref={endRef} />
+    <section className="messages" aria-label="Conversation messages" ref={scroller} onScroll={(event) => {
+      const { clientHeight, scrollHeight, scrollTop } = event.currentTarget;
+      follow.current = scrollHeight - scrollTop - clientHeight < 80;
+    }}>
+      <span className="screen-reader-text" role="status">
+        {last?.pending ? 'Nova is responding' : last?.error ? last.error : last?.stopped ? 'Response stopped' : 'Reply ready'}
+      </span>
+      <div className="message-column">
+        {messages.map((m, index) => (
+          <Message key={m.id} message={m} disabled={disabled}
+            onEdit={(text) => onEdit(index, text)}
+            onRegenerate={() => onRegenerate(index)}
+            canRegenerate={!m.pending && messages[index - 1]?.role === 'user'} />
+        ))}
+      </div>
     </section>
   );
 }
