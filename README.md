@@ -13,6 +13,8 @@ It is built with **Spring Boot 4 + Spring AI 2** on the backend and **React 19 +
 - **Conversation backups**: download the current chat as Markdown or JSON, and restore JSON exports later.
 - **Rich Markdown**: tables, lists and code blocks, with a copy button on each code block.
 - **Stop & retry**: cancel a reply mid-stream, or retry one that failed.
+- **Edit and regenerate**: edit a prompt or generate a fresh reply. Reworking an older turn asks before removing its follow-ups.
+- **Response settings**: choose an enabled model, adjust temperature, and set a token limit from the header.
 - **Dark / light theme**: follows your system setting by default, and you can switch it.
 - **Responsive**: works on desktop and mobile.
 - **Production-ready backend**: request validation, consistent JSON errors, health checks, virtual threads and a non-root Docker image.
@@ -106,6 +108,8 @@ The backend stores accounts and chats in a local H2 database. Docker Compose kee
 | `PORT`                 | `8080`                                        | Backend port                             |
 
 The assistant's personality is set by `app.chat.system-prompt` in [`application.yaml`](backend/src/main/resources/application.yaml).
+
+**Response settings** are saved in the current browser. The model picker always includes `AI_MODEL`. To offer additional models, set `AI_AVAILABLE_MODELS` to a comma-separated list of chat model IDs supported by the configured provider and account. For Ollama, pull each additional model before enabling it. A response-length preset caps generated tokens, which can include reasoning tokens on models that use them.
 
 ## API
 
