@@ -1,7 +1,8 @@
 package com.abhishek.aichat.service;
 
 import com.abhishek.aichat.dto.ChatChunk;
-import com.abhishek.aichat.dto.ChatRequest.HistoryMessage;
+import com.abhishek.aichat.config.ModelSettings;
+import com.abhishek.aichat.dto.ChatRequest;
 import com.abhishek.aichat.dto.ChatResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,7 +17,6 @@ import org.springframework.util.StringUtils;
 import reactor.core.publisher.Flux;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -29,11 +29,13 @@ public class ChatService {
     private final ChatClient chatClient;
     private final ChatMemory chatMemory;
     private final MessageChatMemoryAdvisor memoryAdvisor;
+    private final ModelSettings modelSettings;
 
-    public ChatService(ChatClient chatClient, ChatMemory chatMemory) {
+    public ChatService(ChatClient chatClient, ChatMemory chatMemory, ModelSettings modelSettings) {
         this.chatClient = chatClient;
         this.chatMemory = chatMemory;
         this.memoryAdvisor = MessageChatMemoryAdvisor.builder(chatMemory).build();
+        this.modelSettings = modelSettings;
     }
 
     public ChatResponse chat(String message, String conversationId) {
@@ -55,13 +57,28 @@ public class ChatService {
                 .transform(tokens -> chunks(id, tokens));
     }
 
-    public Flux<ChatChunk> streamWithHistory(String message, String conversationId, List<HistoryMessage> history) {
-        String id = resolveConversationId(conversationId);
-        List<Message> messages = history.stream()
+    public ChatResponse chatConfigured(ChatRequest request) {
+        String id = resolveConversationId(request.conversationId());
+        return new ChatResponse(id, configuredPrompt(request, id).call().content(), Instant.now());
+    }
+
+    public Flux<ChatChunk> streamConfigured(ChatRequest request) {
+        String id = resolveConversationId(request.conversationId());
+        return chunks(id, configuredPrompt(request, id).stream().content());
+    }
+
+    private ChatClient.ChatClientRequestSpec configuredPrompt(ChatRequest request, String id) {
+        var prompt = chatClient.prompt().user(request.message());
+        if (request.settings() != null) {
+            prompt.options(modelSettings.options(request.settings()));
+        }
+        if (request.history() == null) {
+            return prompt.advisors(a -> a.advisors(memoryAdvisor).param(ChatMemory.CONVERSATION_ID, id));
+        }
+        return prompt.messages(request.history().stream()
                 .<Message>map(turn -> "user".equals(turn.role())
                         ? new UserMessage(turn.content()) : new AssistantMessage(turn.content()))
-                .toList();
-        return chunks(id, chatClient.prompt().messages(messages).user(message).stream().content());
+                .toList());
     }
 
     private static Flux<ChatChunk> chunks(String id, Flux<String> tokens) {
