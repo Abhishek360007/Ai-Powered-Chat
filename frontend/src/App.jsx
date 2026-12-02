@@ -1,18 +1,35 @@
 import { useEffect, useRef, useState } from 'react';
-import { FiMenu } from 'react-icons/fi';
+import { FiArrowUpRight, FiBookOpen, FiList, FiMenu, FiMoon, FiPenTool, FiSliders, FiSun, FiUser, FiX } from 'react-icons/fi';
 import Sidebar from './components/Sidebar.jsx';
 import MessageList from './components/MessageList.jsx';
 import Composer from './components/Composer.jsx';
 import AccountDialog from './components/AccountDialog.jsx';
+import WorkspaceTools from './components/WorkspaceTools.jsx';
+import ResponseSettings, { DEFAULT_SETTINGS } from './components/ResponseSettings.jsx';
 import { isSavedConversation, loadLocalConversations, useConversations } from './useConversations.js';
 import { useHistorySync } from './useHistorySync.js';
-import { accountRequest, streamChat, clearConversation } from './api.js';
+import { accountRequest, fetchModelSettings, streamChat, clearConversation } from './api.js';
 import { downloadConversation, parseConversationImport } from './conversationExport.js';
+
+const STARTERS = [
+  { icon: FiPenTool, label: 'Draft a message', prompt: 'Help me write a clear, friendly message about ' },
+  { icon: FiBookOpen, label: 'Learn a topic', prompt: 'Help me understand this topic with a simple example: ' },
+  { icon: FiList, label: 'Make a plan', prompt: 'Help me break this goal into a practical plan: ' },
+];
 
 function initialTheme() {
   const saved = localStorage.getItem('nova.theme');
   if (saved) return saved;
   return window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+}
+
+function initialResponseSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('nova.response-settings'));
+    return { ...DEFAULT_SETTINGS, ...saved };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
 }
 
 export default function App() {
@@ -96,23 +113,64 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
   } = useConversations(account?.history);
   const [streaming, setStreaming] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [sidebarHidden, setSidebarHidden] = useState(false);
   const [importStatus, setImportStatus] = useState('');
+  const [draft, setDraft] = useState('');
+  const [settings, setSettings] = useState(initialResponseSettings);
+  const [showSettings, setShowSettings] = useState(false);
+  const [catalog, setCatalog] = useState(null);
+  const [catalogError, setCatalogError] = useState('');
+  const [catalogAttempt, setCatalogAttempt] = useState(0);
   const abortRef = useRef(null);
+  const composerInput = useRef(null);
+  const menuButton = useRef(null);
+  const hideSidebarButton = useRef(null);
   const sync = useHistorySync(account, conversations, streaming, replaceConversations);
   const canCopyLocal = account && !conversations.some(isSavedConversation) &&
     loadLocalConversations().some(isSavedConversation);
 
-  const send = async (text, priorMessages = active.messages) => {
+  useEffect(() => {
+    const drawer = window.matchMedia('(max-width: 740px)');
+    const handleResize = ({ matches }) => {
+      if (!matches) setSidebarOpen(false);
+    };
+    drawer.addEventListener('change', handleResize);
+    return () => drawer.removeEventListener('change', handleResize);
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchModelSettings(controller.signal).then(setCatalog).catch((error) => {
+      if (error.name !== 'AbortError') setCatalogError(error.message);
+    });
+    return () => controller.abort();
+  }, [catalogAttempt]);
+
+  useEffect(() => {
+    localStorage.setItem('nova.response-settings', JSON.stringify(settings));
+  }, [settings]);
+
+  const send = async (text, promptIndex = active.messages.length) => {
+    if (abortRef.current) return;
     const conversationId = active.id;
     const replyId = crypto.randomUUID();
-    const history = account ? priorMessages
-      .filter((m) => m.content.trim() && !m.error && !m.pending && !m.stopped)
+    const history = active.messages.slice(0, promptIndex)
+      .filter((m) => m.content?.trim() && !m.error && !m.pending && !m.stopped)
       .slice(-20)
-      .map(({ role, content }) => ({ role, content: content.slice(0, 16000) })) : undefined;
+      .map(({ role, content }) => ({ role, content: content.slice(0, 16000) }));
+    const oldPrompt = active.messages[promptIndex];
+    const requestSettings = {
+      ...settings,
+      model: catalog?.models.includes(settings.model) ? settings.model : null,
+    };
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setStreaming(true);
 
     updateMessages(conversationId, (messages) => [
-      ...messages,
-      { id: crypto.randomUUID(), role: 'user', content: text, createdAt: Date.now() },
+      ...messages.slice(0, promptIndex),
+      { id: oldPrompt?.id ?? crypto.randomUUID(), role: 'user', content: text,
+        createdAt: oldPrompt?.createdAt ?? Date.now() },
       { id: replyId, role: 'assistant', content: '', createdAt: Date.now(), pending: true },
     ]);
 
@@ -121,15 +179,12 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
         messages.map((m) => (m.id === replyId ? { ...m, ...patch(m) } : m)),
       );
 
-    const controller = new AbortController();
-    abortRef.current = controller;
-    setStreaming(true);
-
     try {
       await streamChat({
         message: text,
         conversationId,
         history,
+        settings: requestSettings,
         signal: controller.signal,
         onToken: (token) => patchReply((m) => ({ content: m.content + token })),
       });
@@ -146,15 +201,38 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
     }
   };
 
-  const retry = (assistantId) => {
-    const index = active.messages.findIndex((m) => m.id === assistantId);
-    const prompt = active.messages[index - 1];
-    if (!prompt || prompt.role !== 'user') return;
-    updateMessages(active.id, (messages) => messages.filter((_, i) => i < index - 1));
-    send(prompt.content, active.messages.slice(0, index - 1));
+  const regenerate = (index, text) => {
+    const prompt = active.messages[index];
+    if (abortRef.current || prompt?.role !== 'user') return false;
+    const reply = active.messages[index + 1];
+    const firstLaterMessage = index + (reply?.role === 'assistant' ? 2 : 1);
+    if (firstLaterMessage < active.messages.length &&
+      !window.confirm('Regenerate this reply and remove the messages that follow it?')) return false;
+    void send(text ?? prompt.content, index);
+    return true;
   };
 
   const stop = () => abortRef.current?.abort();
+
+  const closeSidebar = () => {
+    if (!sidebarOpen) return;
+    setSidebarOpen(false);
+    setTimeout(() => menuButton.current?.focus(), 0);
+  };
+
+  const showSidebar = () => {
+    if (window.matchMedia('(max-width: 740px)').matches) {
+      setSidebarOpen(true);
+      return;
+    }
+    setSidebarHidden(false);
+    requestAnimationFrame(() => hideSidebarButton.current?.focus());
+  };
+
+  const hideSidebar = () => {
+    setSidebarHidden(true);
+    requestAnimationFrame(() => menuButton.current?.focus());
+  };
 
   const deleteConversation = (id) => {
     if (streaming && id === active.id) stop();
@@ -179,20 +257,23 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
 
   const selectConversation = (id) => {
     if (streaming) stop();
+    if (id !== active.id) setDraft('');
     setActiveId(id);
-    setSidebarOpen(false);
+    closeSidebar();
   };
 
   const newChat = () => {
     if (streaming) stop();
+    setDraft('');
     create();
-    setSidebarOpen(false);
+    closeSidebar();
   };
 
   const importConversation = async (file) => {
     try {
       const conversation = parseConversationImport(await file.text());
       if (streaming) stop();
+      setDraft('');
       restoreConversation(conversation);
       setImportStatus(`Imported "${conversation.title}".`);
     } catch (error) {
@@ -202,24 +283,23 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
     }
   };
 
+  const empty = active.messages.length === 0;
+
   return (
-    <div className="app">
+    <div className={`app${sidebarHidden ? ' sidebar-hidden' : ''}`}>
       <Sidebar
         open={sidebarOpen}
-        conversations={conversations}
+        conversations={conversations.filter(isSavedConversation)}
         activeId={active.id}
-        theme={theme}
-        importStatus={importStatus}
-        onToggleTheme={onToggleTheme}
         onNew={newChat}
         onSelect={selectConversation}
         onDelete={deleteConversation}
         onRename={rename}
         onTogglePin={togglePinned}
         onToggleArchive={toggleConversationArchive}
-        onExport={(format) => downloadConversation(active, format)}
-        onImport={importConversation}
-        onClose={() => setSidebarOpen(false)}
+        onClose={closeSidebar}
+        onHide={hideSidebar}
+        hideButtonRef={hideSidebarButton}
         accountPanel={account ? (
           <section className="account-panel" aria-label="Account and sync">
             <div className="account-heading">
@@ -237,21 +317,75 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
             </button>}
           </section>
         ) : (
-          <button className="new-chat" onClick={onSignIn} disabled={streaming}>Sign in to sync chats</button>
+          <button className="sign-in" onClick={onSignIn} disabled={streaming}>
+            <span className="sign-in-icon"><FiUser /></span>
+            <span><strong>Sign in</strong><small>Sync chats across devices</small></span>
+            <FiArrowUpRight className="sign-in-arrow" />
+          </button>
         )}
       />
 
-      <main className="chat">
+      <main className="chat" inert={sidebarOpen}>
         <header className="chat-header">
-          <button className="icon-btn menu-btn" onClick={() => setSidebarOpen(true)} aria-label="Open sidebar">
+          <button className="icon-btn menu-btn" ref={menuButton}
+            onClick={showSidebar} aria-label="Open sidebar" title="Show sidebar"
+            aria-controls="chat-sidebar" aria-expanded={sidebarOpen}>
             <FiMenu />
           </button>
-          <h1>{active.title}</h1>
+          <div className="chat-location">
+            <span className="location-label">Workspace</span>
+            <span className="location-divider" aria-hidden="true">/</span>
+            {empty ? <span className="chat-title">{active.title}</span> : <h1 className="chat-title">{active.title}</h1>}
+          </div>
+          <div className="header-tools">
+            <button className="icon-btn header-action" onClick={() => setShowSettings(true)}
+              aria-label="Response settings" title="Response settings">
+              <FiSliders />
+            </button>
+            <button className="icon-btn header-action" onClick={onToggleTheme}
+              aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
+              {theme === 'dark' ? <FiSun /> : <FiMoon />}
+            </button>
+            <WorkspaceTools canExport={isSavedConversation(active)}
+              onExport={(format) => downloadConversation(active, format)} onImport={importConversation} />
+          </div>
         </header>
 
-        <MessageList messages={active.messages} onSuggestion={send} onRetry={retry} disabled={streaming} />
-        <Composer onSend={send} onStop={stop} streaming={streaming} />
+        <div className={`import-status ${importStatus ? 'shown' : ''}`} role="status">
+          {importStatus}
+          {importStatus && <button className="icon-btn" aria-label="Dismiss import message" onClick={() => setImportStatus('')}><FiX /></button>}
+        </div>
+        <div className={`chat-content ${empty ? 'is-empty' : ''}`}>
+          {empty && <div className="welcome">
+            <h1>What are you<br /><em>working on?</em></h1>
+          </div>}
+          {!empty && <MessageList key={active.id} messages={active.messages} onEdit={regenerate}
+            onRegenerate={(index) => regenerate(index - 1)} disabled={streaming} />}
+          <Composer onSend={send} onStop={stop} streaming={streaming}
+            text={draft} setText={setDraft} inputRef={composerInput} />
+          {empty && <section className="starters" aria-labelledby="starter-heading">
+            <h2 id="starter-heading">Start with</h2>
+            <div className="starter-list">
+              {STARTERS.map(({ icon: Icon, label, prompt }) => (
+                <button key={label} className="starter" disabled={streaming} onClick={() => {
+                  setDraft(prompt);
+                  composerInput.current?.focus();
+                }}>
+                  <Icon className="starter-icon" />
+                  <span>{label}</span>
+                  <FiArrowUpRight className="starter-arrow" />
+                </button>
+              ))}
+            </div>
+          </section>}
+        </div>
       </main>
+      {showSettings && <ResponseSettings catalog={catalog} settings={settings} onChange={setSettings}
+        onClose={() => setShowSettings(false)} error={catalogError} onRetry={() => {
+          setCatalogError('');
+          setCatalogAttempt((attempt) => attempt + 1);
+        }} />}
     </div>
   );
 }
