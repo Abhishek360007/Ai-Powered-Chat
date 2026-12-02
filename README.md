@@ -85,11 +85,11 @@ npm run dev
 Open **http://localhost:5173**. The Vite dev server forwards `/api` calls to `http://localhost:8080`.
 If your backend runs on another port, set `API_PROXY_TARGET`, for example `API_PROXY_TARGET=http://localhost:8095 npm run dev`.
 
-Use the sidebar's **Current chat** controls to download the selected conversation as Markdown or JSON. **Import JSON** restores a Nova JSON export as a new conversation without replacing existing chats.
+Use **Chat options** in the header to download the selected conversation as Markdown or JSON. **Import JSON** restores a Nova JSON export as a new conversation without replacing existing chats.
 
 ## Accounts and synced history
 
-Choose **Sign in to sync chats** in the sidebar, then **Create an account**. Use the same username and password on another browser or device that can reach the same Nova server. Guest chats stay in your browser. An empty account can use **Copy chats from this browser** to copy its existing guest history.
+Choose **Sign in** in the sidebar, then **Create an account**. Use the same username and password on another browser or device that can reach the same Nova server. Guest chats stay in your browser. An empty account can use **Copy chats from this browser** to copy its existing guest history.
 
 The backend stores accounts and chats in a local H2 database. Docker Compose keeps it in the `chat-data` volume. For a local backend outside Docker, the default database path is `./data/nova`, configurable with `CHAT_DB_PATH`. A hosted deployment should serve the frontend and API together over HTTPS and set `SESSION_COOKIE_SECURE=true`.
 
