@@ -28,7 +28,7 @@ public class ChatController {
     /** Returns the full reply in a single JSON response. */
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     public ChatResponse chat(@Valid @RequestBody ChatRequest request) {
-        if (request.history() != null || request.settings() != null) {
+        if (request.history() != null || request.settings() != null || request.documents() != null) {
             return chatService.chatConfigured(request);
         }
         return chatService.chat(request.message(), request.conversationId());
@@ -38,7 +38,7 @@ public class ChatController {
     @PostMapping(value = "/stream", consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_NDJSON_VALUE)
     public Flux<ChatChunk> stream(@Valid @RequestBody ChatRequest request) {
-        if (request.history() != null || request.settings() != null) {
+        if (request.history() != null || request.settings() != null || request.documents() != null) {
             return chatService.streamConfigured(request);
         }
         return chatService.stream(request.message(), request.conversationId());
