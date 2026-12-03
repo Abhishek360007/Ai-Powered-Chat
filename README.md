@@ -11,6 +11,8 @@ It is built with **Spring Boot 4 + Spring AI 2** on the backend and **React 19 +
 - **Conversation memory**: the assistant remembers earlier messages in each chat.
 - **Multiple chats**: a sidebar keeps your history, with optional accounts that sync conversations across browsers and devices.
 - **Conversation backups**: download the current chat as Markdown or JSON, and restore JSON exports later.
+- **Document questions**: attach up to five TXT, Markdown, or text-based PDF files (10 MB each) and ask Nova about their contents.
+- **Accessible chat controls**: visible keyboard focus, arrow-key navigation through chat history, and screen-reader updates as replies stream.
 - **Rich Markdown**: tables, lists and code blocks, with a copy button on each code block.
 - **Stop & retry**: cancel a reply mid-stream, or retry one that failed.
 - **Edit and regenerate**: edit a prompt or generate a fresh reply. Reworking an older turn asks before removing its follow-ups.
@@ -125,6 +127,17 @@ Request body:
 ```json
 { "message": "Explain virtual threads", "conversationId": "optional-id" }
 ```
+
+To ask about documents, include extracted document text with the question:
+
+```json
+{
+  "message": "Summarize this document",
+  "documents": [{ "name": "notes.txt", "content": "Document text…" }]
+}
+```
+
+Documents are extracted in the browser. Up to five files can be attached per question; each extracted document is limited to 20,000 characters, and PDFs are limited to 50 pages. Scanned PDFs without selectable text are not supported.
 
 Response from `POST /api/chat`:
 
