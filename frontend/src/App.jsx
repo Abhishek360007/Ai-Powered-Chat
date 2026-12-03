@@ -388,8 +388,12 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
           </div>}
           {!empty && <MessageList key={active.id} messages={active.messages} onEdit={regenerate}
             onRegenerate={(index) => regenerate(index - 1)} disabled={streaming} />}
-          <Composer onSend={send} onStop={stop} streaming={streaming}
-            text={draft} setText={setDraft} inputRef={composerInput} />
+          <Composer onSend={(text, documents) => send(text, active.messages.length, documents)}
+            onStop={stop} streaming={streaming}
+            text={draft} setText={setDraft} inputRef={composerInput}
+            attachments={draftDocuments} setAttachments={setDraftDocuments}
+            contextDocuments={[...active.messages].reverse()
+              .find((message) => message.role === 'user' && message.documents?.length)?.documents ?? []} />
           {empty && <section className="starters" aria-labelledby="starter-heading">
             <h2 id="starter-heading">Start with</h2>
             <div className="starter-list">
