@@ -66,8 +66,36 @@ export default function Composer({
   const submit = () => {
     const value = text.trim();
     if (!value || streaming) return;
-    onSend(value);
+    onSend(value, attachments);
     setText('');
+    setAttachments([]);
+  };
+
+  const attachFiles = async (event) => {
+    const files = Array.from(event.currentTarget.files ?? []);
+    event.currentTarget.value = '';
+    if (!files.length) return;
+
+    const availableSlots = 5 - attachments.length;
+    if (files.length > availableSlots) {
+      setAttachmentError('You can attach up to 5 documents per question.');
+      return;
+    }
+
+    setAttachmentError('');
+    setReadingFiles(true);
+    const extracted = [];
+    const errors = [];
+    for (const file of files) {
+      try {
+        extracted.push(await extractDocument(file));
+      } catch (error) {
+        errors.push(error.message);
+      }
+    }
+    setAttachments((current) => [...current, ...extracted]);
+    setAttachmentError(errors.join(' '));
+    setReadingFiles(false);
   };
 
   const onKeyDown = (e) => {
