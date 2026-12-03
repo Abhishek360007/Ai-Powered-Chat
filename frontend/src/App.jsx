@@ -411,6 +411,9 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
           </section>}
         </div>
       </main>
+      <div className="screen-reader-text" role="status" aria-live="polite" aria-atomic="true">
+        {streamAnnouncement}
+      </div>
       {showSettings && <ResponseSettings catalog={catalog} settings={settings} onChange={setSettings}
         onClose={() => setShowSettings(false)} error={catalogError} onRetry={() => {
           setCatalogError('');
