@@ -191,7 +191,20 @@ export default function Sidebar({
           </button>
         </div>
 
-        <nav className="history" aria-label="Conversations">
+        <nav className="history" aria-label="Conversations"
+          aria-description="Use Up and Down arrows to move between chats, then press Enter to open one."
+          onKeyDown={(event) => {
+            if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+            if (!event.target.classList.contains('history-select')) return;
+            const items = Array.from(event.currentTarget.querySelectorAll('.history-select'));
+            const currentIndex = items.indexOf(event.target);
+            if (currentIndex < 0 || !items.length) return;
+            const nextIndex = event.key === 'Home' ? 0
+              : event.key === 'End' ? items.length - 1
+                : Math.max(0, Math.min(items.length - 1, currentIndex + (event.key === 'ArrowDown' ? 1 : -1)));
+            event.preventDefault();
+            items[nextIndex].focus();
+          }}>
           {visibleConversations.map((c) => (
             <div
               key={c.id}
