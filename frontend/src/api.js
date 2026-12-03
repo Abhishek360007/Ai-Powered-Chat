@@ -4,11 +4,11 @@ const API_BASE = import.meta.env.VITE_API_URL ?? '';
  * Sends a message and streams the reply.
  * The backend answers with newline-delimited JSON: one {content, done, error} object per line.
  */
-export async function streamChat({ message, conversationId, history, settings, onToken, signal }) {
+export async function streamChat({ message, conversationId, history, settings, documents, onToken, signal }) {
   const response = await fetch(`${API_BASE}/api/chat/stream`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message, conversationId, history, settings }),
+    body: JSON.stringify({ message, conversationId, history, settings, documents }),
     signal,
   });
 
