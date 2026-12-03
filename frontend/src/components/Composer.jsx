@@ -80,6 +80,25 @@ export default function Composer({
   return (
     <footer className="composer">
       <div className="composer-box">
+        {(attachments.length > 0 || contextDocuments.length > 0 || readingFiles) && (
+          <div className="attachment-list" aria-label="Attached documents">
+            {(attachments.length > 0 ? attachments : contextDocuments).map((file) => (
+              <span className="attachment-chip" key={file.id}>
+                <FiFileText aria-hidden="true" />
+                <span title={file.name}>{file.name}</span>
+                {attachments.length > 0 && <button type="button" className="icon-btn attachment-remove"
+                  aria-label={`Remove ${file.name}`}
+                  onClick={() => setAttachments((current) => current.filter((item) => item.id !== file.id))}>
+                  <FiX />
+                </button>}
+              </span>
+            ))}
+            {!attachments.length && contextDocuments.length > 0 && (
+              <span className="attachment-reading">Using documents from this chat</span>
+            )}
+            {readingFiles && <span className="attachment-reading" role="status">Reading documents…</span>}
+          </div>
+        )}
         <textarea
           ref={inputRef}
           rows={1}
