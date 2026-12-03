@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { FiAlertTriangle, FiCheck, FiCopy, FiEdit2, FiRefreshCw, FiUser } from 'react-icons/fi';
+import { FiAlertTriangle, FiCheck, FiCopy, FiEdit2, FiFileText, FiRefreshCw, FiUser } from 'react-icons/fi';
 
 function CopyButton({ text, label = 'Copy' }) {
   const [copied, setCopied] = useState(false);
@@ -90,6 +90,14 @@ export default function Message({ message, onEdit, onRegenerate, disabled, canRe
               </ReactMarkdown>
               {message.pending && <span className="cursor" />}
             </div>
+          )}
+
+          {isUser && message.documents?.length > 0 && (
+            <ul className="message-documents" aria-label="Attached documents">
+              {message.documents.map((document) => (
+                <li key={document.id}><FiFileText aria-hidden="true" /><span>{document.name}</span></li>
+              ))}
+            </ul>
           )}
 
           {message.error && (
