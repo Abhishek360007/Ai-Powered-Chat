@@ -46,7 +46,10 @@ body {
 button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 button:disabled { cursor: default; }
-button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex="0"]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
 
 .screen-reader-text {
   position: absolute;
@@ -247,6 +250,7 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 .history-icon { flex-shrink: 0; }
 .pinned-icon { color: var(--accent); }
 .history-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.history-select:focus-visible { position: relative; z-index: 1; }
 .history-actions { display: none; flex-shrink: 0; padding-right: 2px; }
 .history-item:is(:hover, :focus-within) .history-actions { display: flex; }
 .history-action { width: 24px; height: 28px; }
@@ -540,6 +544,34 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
 
 .composer-box:focus-within { border-color: var(--accent); }
 .is-empty .composer-box { min-height: 107px; }
+.attachment-list { display: flex; flex-wrap: wrap; gap: 7px; padding: 1px 2px 6px; }
+
+.attachment-chip, .message-documents li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+  padding: 4px 7px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--wash);
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.attachment-chip > span, .message-documents li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-chip > svg, .message-documents li svg { flex-shrink: 0; color: var(--accent); }
+.attachment-remove { width: 20px; height: 20px; margin: -2px -3px -2px 0; }
+.attachment-reading { align-self: center; color: var(--muted); font-size: 11px; }
+.attachment-error { margin: 4px 2px 0; color: var(--danger); font-size: 12px; }
+.message-documents { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 8px 0 0; list-style: none; }
+.file-input { display: none; }
 
 .composer textarea {
   display: block;
@@ -553,9 +585,26 @@ button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); ou
   line-height: 1.5;
 }
 
-.composer-toolbar { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-top: auto; }
+.composer-toolbar { display: flex; align-items: center; gap: 10px; margin-top: auto; }
+.hint { margin-left: auto; }
 .hint { color: var(--muted); font-size: 11px; }
 .hint kbd { padding: 2px 4px; border: 1px solid var(--border); border-radius: 4px; font: inherit; }
+
+.attach-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.attach-btn:hover:not(:disabled) { background: var(--wash); color: var(--text); }
+.attach-btn:disabled { opacity: .55; }
 
 .send-btn {
   display: grid;
