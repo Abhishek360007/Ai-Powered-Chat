@@ -1,6 +1,7 @@
 package com.abhishek.aichat.controller;
 
 import com.abhishek.aichat.dto.ChatResponse;
+import com.abhishek.aichat.dto.ChatRequest;
 import com.abhishek.aichat.service.ChatService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,6 +52,24 @@ class ChatControllerTest {
                         .content("{\"message\":\"   \"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Message must not be empty"));
+    }
+
+    @Test
+    void routesDocumentRequestsThroughConfiguredChat() throws Exception {
+        when(chatService.chatConfigured(any(ChatRequest.class)))
+                .thenReturn(new ChatResponse("abc-123", "The document says hello.", Instant.now()));
+
+        mockMvc.perform(post("/api/chat")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"message":"What does this say?","documents":[
+                                  {"name":"notes.txt","content":"Hello from the document."}
+                                ]}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reply").value("The document says hello."));
+
+        verify(chatService).chatConfigured(any(ChatRequest.class));
     }
 
     @Test
