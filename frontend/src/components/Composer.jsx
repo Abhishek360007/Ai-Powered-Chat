@@ -110,6 +110,14 @@ export default function Composer({
           aria-label="Message"
         />
         <div className="composer-toolbar">
+          <button type="button" className="attach-btn" disabled={streaming || readingFiles || attachments.length >= 5}
+            onClick={() => fileInput.current?.click()} aria-label="Attach TXT, Markdown, or PDF files"
+            title="Attach TXT, Markdown, or PDF files">
+            <FiPaperclip /><span>Attach files</span>
+          </button>
+          <input ref={fileInput} className="file-input" type="file" multiple
+            accept=".txt,.md,.markdown,.pdf,text/plain,text/markdown,application/pdf"
+            aria-label="Choose text, Markdown, or PDF documents" onChange={attachFiles} />
           <span className="hint"><kbd>Enter</kbd> to send</span>
           {streaming ? (
             <button className="send-btn stop" onClick={onStop} aria-label="Stop generating" title="Stop generating">
@@ -121,6 +129,7 @@ export default function Composer({
             </button>
           )}
         </div>
+        {attachmentError && <p className="attachment-error" role="alert">{attachmentError}</p>}
       </div>
     </footer>
   );
