@@ -1,9 +1,61 @@
-import { useLayoutEffect } from 'react';
-import { FiArrowUp, FiSquare } from 'react-icons/fi';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { FiArrowUp, FiFileText, FiPaperclip, FiSquare, FiX } from 'react-icons/fi';
+import pdfjsWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
 const MAX_LENGTH = 4000;
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const MAX_DOCUMENT_CHARACTERS = 20000;
+const MAX_PDF_PAGES = 50;
 
-export default function Composer({ onSend, onStop, streaming, text, setText, inputRef }) {
+async function extractDocument(file) {
+  const extension = file.name.split('.').pop()?.toLocaleLowerCase();
+  if (!['txt', 'md', 'markdown', 'pdf'].includes(extension)) {
+    throw new Error('Choose a TXT, Markdown, or PDF file.');
+  }
+  if (file.size > MAX_FILE_SIZE) {
+    throw new Error(`${file.name} is larger than the 10 MB limit.`);
+  }
+
+  let content;
+  if (extension === 'pdf') {
+    const pdfjs = await import('pdfjs-dist');
+    pdfjs.GlobalWorkerOptions.workerSrc = pdfjsWorkerUrl;
+    const loadingTask = pdfjs.getDocument({ data: await file.arrayBuffer() });
+    try {
+      const pdf = await loadingTask.promise;
+      if (pdf.numPages > MAX_PDF_PAGES) {
+        throw new Error(`${file.name} has more than the 50-page limit.`);
+      }
+      const pages = [];
+      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+        const page = await pdf.getPage(pageNumber);
+        const text = await page.getTextContent();
+        pages.push(text.items.map((item) => `${item.str}${item.hasEOL ? '\n' : ' '}`).join('').trim());
+      }
+      content = pages.join('\n\n');
+    } finally {
+      await loadingTask.destroy();
+    }
+  } else {
+    content = await file.text();
+  }
+
+  if (!content.trim()) {
+    throw new Error(`${file.name} does not contain readable text.`);
+  }
+  if (content.length > MAX_DOCUMENT_CHARACTERS) {
+    throw new Error(`${file.name} has more than the 20,000-character limit.`);
+  }
+  return { id: crypto.randomUUID(), name: file.name, size: file.size, content };
+}
+
+export default function Composer({
+  onSend, onStop, streaming, text, setText, inputRef, attachments, setAttachments, contextDocuments = [],
+}) {
+  const fileInput = useRef(null);
+  const [readingFiles, setReadingFiles] = useState(false);
+  const [attachmentError, setAttachmentError] = useState('');
+
   useLayoutEffect(() => {
     const el = inputRef.current;
     if (!el) return;
