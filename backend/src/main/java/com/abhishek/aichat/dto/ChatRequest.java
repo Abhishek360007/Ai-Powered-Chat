@@ -22,10 +22,18 @@ public record ChatRequest(
 
         @Size(max = 20) List<@NotNull @Valid HistoryMessage> history,
 
-        @Valid ResponseSettings settings) {
+        @Valid ResponseSettings settings,
+
+        @Size(max = 5, message = "At most 5 documents can be attached")
+        List<@NotNull @Valid DocumentContext> documents) {
     public record HistoryMessage(
             @NotBlank @Pattern(regexp = "user|assistant") String role,
             @NotBlank @Size(max = 16000) String content) {}
+
+    public record DocumentContext(
+            @NotBlank @Size(max = 255) String name,
+            @NotBlank @Size(max = 20000, message = "Each document must be at most 20000 characters")
+            String content) {}
 
     public record ResponseSettings(
             @Size(max = 200) String model,
