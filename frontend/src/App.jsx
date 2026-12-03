@@ -116,12 +116,15 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
   const [sidebarHidden, setSidebarHidden] = useState(false);
   const [importStatus, setImportStatus] = useState('');
   const [draft, setDraft] = useState('');
+  const [draftDocuments, setDraftDocuments] = useState([]);
+  const [streamAnnouncement, setStreamAnnouncement] = useState('');
   const [settings, setSettings] = useState(initialResponseSettings);
   const [showSettings, setShowSettings] = useState(false);
   const [catalog, setCatalog] = useState(null);
   const [catalogError, setCatalogError] = useState('');
   const [catalogAttempt, setCatalogAttempt] = useState(0);
   const abortRef = useRef(null);
+  const streamTextBuffer = useRef('');
   const composerInput = useRef(null);
   const menuButton = useRef(null);
   const hideSidebarButton = useRef(null);
@@ -150,15 +153,20 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
     localStorage.setItem('nova.response-settings', JSON.stringify(settings));
   }, [settings]);
 
-  const send = async (text, promptIndex = active.messages.length) => {
+  const send = async (text, promptIndex = active.messages.length, attachedDocuments) => {
     if (abortRef.current) return;
     const conversationId = active.id;
     const replyId = crypto.randomUUID();
+    const oldPrompt = active.messages[promptIndex];
+    const previousDocuments = active.messages.slice(0, promptIndex).reverse()
+      .find((message) => message.role === 'user' && message.documents?.length)?.documents ?? [];
+    const documents = attachedDocuments?.length
+      ? attachedDocuments
+      : oldPrompt?.documents?.length ? oldPrompt.documents : previousDocuments;
     const history = active.messages.slice(0, promptIndex)
       .filter((m) => m.content?.trim() && !m.error && !m.pending && !m.stopped)
       .slice(-20)
       .map(({ role, content }) => ({ role, content: content.slice(0, 16000) }));
-    const oldPrompt = active.messages[promptIndex];
     const requestSettings = {
       ...settings,
       model: catalog?.models.includes(settings.model) ? settings.model : null,
@@ -166,11 +174,13 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
     const controller = new AbortController();
     abortRef.current = controller;
     setStreaming(true);
+    setStreamAnnouncement('Nova is responding.');
+    streamTextBuffer.current = '';
 
     updateMessages(conversationId, (messages) => [
       ...messages.slice(0, promptIndex),
       { id: oldPrompt?.id ?? crypto.randomUUID(), role: 'user', content: text,
-        createdAt: oldPrompt?.createdAt ?? Date.now() },
+        documents, createdAt: oldPrompt?.createdAt ?? Date.now() },
       { id: replyId, role: 'assistant', content: '', createdAt: Date.now(), pending: true },
     ]);
 
@@ -185,15 +195,29 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
         conversationId,
         history,
         settings: requestSettings,
+        documents,
         signal: controller.signal,
-        onToken: (token) => patchReply((m) => ({ content: m.content + token })),
+        onToken: (token) => {
+          patchReply((m) => ({ content: m.content + token }));
+          streamTextBuffer.current += token;
+          if (/[.!?]\s$/.test(streamTextBuffer.current) || streamTextBuffer.current.length >= 120) {
+            setStreamAnnouncement(`Nova: ${streamTextBuffer.current.trim()}`);
+            streamTextBuffer.current = '';
+          }
+        },
       });
       patchReply(() => ({ pending: false }));
+      setStreamAnnouncement(streamTextBuffer.current.trim()
+        ? `Nova: ${streamTextBuffer.current.trim()} Response finished.`
+        : 'Nova finished responding.');
+      streamTextBuffer.current = '';
     } catch (err) {
       if (err.name === 'AbortError') {
         patchReply((m) => ({ pending: false, stopped: true, content: m.content }));
+        setStreamAnnouncement('Response stopped.');
       } else {
         patchReply(() => ({ pending: false, error: err.message || 'Something went wrong.' }));
+        setStreamAnnouncement('Nova could not finish responding.');
       }
     } finally {
       abortRef.current = null;
@@ -258,6 +282,7 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
   const selectConversation = (id) => {
     if (streaming) stop();
     if (id !== active.id) setDraft('');
+    setDraftDocuments([]);
     setActiveId(id);
     closeSidebar();
   };
@@ -265,6 +290,7 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
   const newChat = () => {
     if (streaming) stop();
     setDraft('');
+    setDraftDocuments([]);
     create();
     closeSidebar();
   };
