@@ -6,6 +6,7 @@ import Composer from './components/Composer.jsx';
 import AccountDialog from './components/AccountDialog.jsx';
 import WorkspaceTools from './components/WorkspaceTools.jsx';
 import ResponseSettings, { DEFAULT_SETTINGS } from './components/ResponseSettings.jsx';
+import StudyMode from './components/StudyMode.jsx';
 import { isSavedConversation, loadLocalConversations, useConversations } from './useConversations.js';
 import { useHistorySync } from './useHistorySync.js';
 import { accountRequest, fetchModelSettings, streamChat, clearConversation } from './api.js';
@@ -120,6 +121,7 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
   const [streamAnnouncement, setStreamAnnouncement] = useState('');
   const [settings, setSettings] = useState(initialResponseSettings);
   const [showSettings, setShowSettings] = useState(false);
+  const [showStudyMode, setShowStudyMode] = useState(false);
   const [catalog, setCatalog] = useState(null);
   const [catalogError, setCatalogError] = useState('');
   const [catalogAttempt, setCatalogAttempt] = useState(0);
@@ -368,6 +370,10 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
               aria-label="Response settings" title="Response settings">
               <FiSliders />
             </button>
+            <button className="icon-btn header-action" onClick={() => setShowStudyMode(true)}
+              aria-label="Study mode" title="Study mode">
+              <FiBookOpen />
+            </button>
             <button className="icon-btn header-action" onClick={onToggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
@@ -419,6 +425,14 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
           setCatalogError('');
           setCatalogAttempt((attempt) => attempt + 1);
         }} />}
+      {showStudyMode && <StudyMode
+        messages={active.messages}
+        documents={[...active.messages].reverse()
+          .find((message) => message.role === 'user' && message.documents?.length)?.documents ?? []}
+        settings={settings}
+        catalog={catalog}
+        onClose={() => setShowStudyMode(false)}
+      />}
     </div>
   );
 }
