@@ -13,6 +13,7 @@ It is built with **Spring Boot 4 + Spring AI 2** on the backend and **React 19 +
 - **Conversation backups**: download the current chat as Markdown or JSON, and restore JSON exports later.
 - **Document questions**: attach up to five TXT, Markdown, or text-based PDF files (10 MB each) and ask Nova about their contents.
 - **Accessible chat controls**: visible keyboard focus, arrow-key navigation through chat history, and screen-reader updates as replies stream.
+- **Study mode**: turn a topic or conversation into interactive flashcards, a multiple-choice quiz, or a step-by-step lesson with answer reveals.
 - **Rich Markdown**: tables, lists and code blocks, with a copy button on each code block.
 - **Stop & retry**: cancel a reply mid-stream, or retry one that failed.
 - **Edit and regenerate**: edit a prompt or generate a fresh reply. Reworking an older turn asks before removing its follow-ups.
