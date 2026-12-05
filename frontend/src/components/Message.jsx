@@ -1,8 +1,17 @@
 import { useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { FiAlertTriangle, FiBookOpen, FiCheck, FiCopy, FiEdit2, FiFileText, FiRefreshCw, FiUser } from 'react-icons/fi';
-import { resolveMessageCitations } from '../documentParser.js';
+import {
+  FiAlertTriangle,
+  FiBookOpen,
+  FiCheck,
+  FiCopy,
+  FiEdit2,
+  FiFileText,
+  FiRefreshCw,
+  FiUser,
+} from 'react-icons/fi';
+import { resolveMessageCitations, summarizeDocument } from '../documentParser.js';
 
 function CopyButton({ text, label = 'Copy' }) {
   const [copied, setCopied] = useState(false);
@@ -42,14 +51,25 @@ function formatTime(ts) {
 }
 
 export default function Message({
-  message, onEdit, onRegenerate, disabled, canRegenerate, contextDocuments = [], onInspectDocument,
+  message,
+  onEdit,
+  onRegenerate,
+  disabled,
+  canRegenerate,
+  contextDocuments = [],
+  onInspectDocument,
 }) {
   const isUser = message.role === 'user';
   const [edit, setEdit] = useState(null);
 
   const { displayContent, copyContent, citations, inferredOnly } = useMemo(() => {
     if (isUser) {
-      return { displayContent: message.content, copyContent: message.content, citations: [], inferredOnly: false };
+      return {
+        displayContent: message.content,
+        copyContent: message.content,
+        citations: [],
+        inferredOnly: false,
+      };
     }
     return resolveMessageCitations(message.content, contextDocuments, { pending: message.pending });
   }, [isUser, message.content, message.pending, contextDocuments]);
@@ -98,11 +118,17 @@ export default function Message({
         <div className="bubble">
           {edit !== null ? (
             <form className="message-edit" onSubmit={submitEdit}>
-              <textarea autoFocus aria-label="Edit prompt" maxLength={4000} rows={3}
-                value={edit} onChange={(event) => setEdit(event.target.value)}
+              <textarea
+                autoFocus
+                aria-label="Edit prompt"
+                maxLength={4000}
+                rows={3}
+                value={edit}
+                onChange={(event) => setEdit(event.target.value)}
                 onKeyDown={(event) => {
                   if (event.key === 'Escape') setEdit(null);
-                }} />
+                }}
+              />
               <div className="message-edit-actions">
                 <button className="copy-btn" type="button" onClick={() => setEdit(null)}>Cancel</button>
                 <button className="new-chat" disabled={disabled || !edit.trim()}>Save and regenerate</button>
@@ -127,8 +153,19 @@ export default function Message({
 
           {isUser && message.documents?.length > 0 && (
             <ul className="message-documents" aria-label="Attached documents">
-              {message.documents.map((document) => (
-                <li key={document.id}><FiFileText aria-hidden="true" /><span>{document.name}</span></li>
+              {message.documents.map((document, index) => (
+                <li key={document.id ?? `${document.name}-${index}`}>
+                  <button
+                    type="button"
+                    className="message-doc-btn"
+                    title={`Inspect pages and sections in ${document.name}`}
+                    onClick={() => onInspectDocument?.(message.documents, index, null)}
+                  >
+                    <FiFileText aria-hidden="true" />
+                    <span>{document.name}</span>
+                    <small>{summarizeDocument(document)}</small>
+                  </button>
+                </li>
               ))}
             </ul>
           )}
