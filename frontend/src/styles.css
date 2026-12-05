@@ -1,4 +1,4 @@
-﻿:root {
+:root {
   --page: #f9f7f2;
   --sidebar: #efebe2;
   --surface: #fffdf8;
@@ -1152,6 +1152,10 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex="0"
   .study-formats { grid-template-columns: 1fr; }
   .study-format { min-height: 0; }
   .study-card { padding: 15px; }
+  .document-layout { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); }
+  .document-outline { flex-direction: row; overflow-x: auto; overflow-y: hidden; padding-right: 0; padding-bottom: 4px; }
+  .document-section-btn { flex: 0 0 auto; max-width: 210px; }
+  .sources-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 460px) {
