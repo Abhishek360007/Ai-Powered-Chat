@@ -1,4 +1,4 @@
-﻿import pdfjsWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import pdfjsWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
 export const MAX_FILE_SIZE = 10 * 1024 * 1024;
 export const MAX_DOCUMENT_CHARACTERS = 20000;
@@ -197,7 +197,7 @@ export function splitTextIntoSections(text, isMarkdown = false) {
   return finalized.map((section, index) => {
     const rangeLabel = section.startLine === section.endLine
       ? `Line ${section.startLine}`
-      : `Lines ${section.startLine}â€“${section.endLine}`;
+      : `Lines ${section.startLine}–${section.endLine}`;
     const label = section.title
       ? `Section ${index + 1}: ${section.title}`
       : rangeLabel;
@@ -316,4 +316,216 @@ export function serializeDocumentsForApi(documents) {
         }
       : {}),
   }));
+}
+
+function buildSectionCatalog(documents = []) {
+  const map = new Map();
+  const multiDoc = documents.length > 1;
+
+  documents.forEach((doc, docIndex) => {
+    const docId = `D${docIndex + 1}`;
+    const sections = doc.sections?.length
+      ? doc.sections
+      : [{
+          ref: 's1',
+          label: 'Full document',
+          page: null,
+          title: doc.name,
+          startLine: null,
+          endLine: null,
+          content: doc.content,
+        }];
+
+    sections.forEach((section) => {
+      const key = `${docId}:${section.ref}`;
+      const shortUnit = section.page
+        ? `p. ${section.page}`
+        : section.title && !section.title.startsWith('Lines ') && !section.title.startsWith('Line ')
+          ? section.title.slice(0, 26) + (section.title.length > 26 ? '…' : '')
+          : section.label;
+      const inlineLabel = multiDoc ? `${doc.name} · ${shortUnit}` : shortUnit;
+
+      map.set(key.toLowerCase(), {
+        key,
+        docId,
+        docIndex,
+        documentId: doc.id ?? `${docId}-${doc.name}`,
+        documentName: doc.name,
+        documentKind: doc.kind ?? (doc.name.toLowerCase().endsWith('.pdf') ? 'pdf' : 'txt'),
+        ref: section.ref,
+        label: section.label,
+        shortLabel: shortUnit,
+        inlineLabel,
+        page: section.page ?? null,
+        title: section.title ?? null,
+        startLine: section.startLine ?? null,
+        endLine: section.endLine ?? null,
+        content: section.content ?? '',
+      });
+    });
+  });
+
+  return map;
+}
+
+function extractTerms(text) {
+  return new Set(
+    (text.toLowerCase().match(/[a-z0-9]{4,}/g) ?? []).filter((word) => !STOP_WORDS.has(word)),
+  );
+}
+
+function findBestExcerpt(sectionContent, queryContext = '') {
+  const clean = (sectionContent || '').replace(/\s+/g, ' ').trim();
+  if (!clean) return '';
+  if (clean.length <= 185) return clean;
+
+  const queryTerms = extractTerms(queryContext);
+  if (queryTerms.size > 0) {
+    const sentences = clean.split(/(?<=[.!?])\s+/);
+    let bestSentence = '';
+    let bestScore = 0;
+
+    for (const sentence of sentences) {
+      const terms = extractTerms(sentence);
+      let overlap = 0;
+      for (const term of terms) {
+        if (queryTerms.has(term)) overlap += 1;
+      }
+      if (overlap > bestScore) {
+        bestScore = overlap;
+        bestSentence = sentence;
+      }
+    }
+
+    if (bestSentence && bestScore > 0) {
+      return bestSentence.length > 185 ? `${bestSentence.slice(0, 182).trimEnd()}…` : bestSentence;
+    }
+  }
+
+  return `${clean.slice(0, 182).trimEnd()}…`;
+}
+
+function parseCitationGroup(groupText, catalog) {
+  const resolved = [];
+  let lastDocId = null;
+
+  for (const part of groupText.split(/[;,]/)) {
+    const token = part.trim();
+    if (!token) continue;
+    const explicit = /^(D\d+)\s*:\s*([ps]\d+)$/i.exec(token);
+    if (explicit) {
+      lastDocId = explicit[1].toUpperCase();
+      const entry = catalog.get(`${lastDocId}:${explicit[2].toLowerCase()}`.toLowerCase());
+      if (entry) resolved.push(entry);
+      continue;
+    }
+    const shorthand = /^([ps]\d+)$/i.exec(token);
+    if (shorthand && lastDocId) {
+      const entry = catalog.get(`${lastDocId}:${shorthand[1]}`.toLowerCase());
+      if (entry) resolved.push(entry);
+    }
+  }
+
+  return resolved;
+}
+
+function detectExplicitPageMentions(content, catalog) {
+  const matches = [];
+  const seen = new Set();
+  const entries = [...catalog.values()];
+  const pdfEntries = entries.filter((entry) => entry.page != null);
+  if (!pdfEntries.length) return matches;
+
+  const regex = /\b(?:pages?|p\.?|pp\.?)\s*(\d{1,3})(?:\s*[-–to]+\s*(\d{1,3}))?/gi;
+  let match;
+  while ((match = regex.exec(content)) !== null) {
+    const start = Number.parseInt(match[1], 10);
+    const end = match[2] ? Number.parseInt(match[2], 10) : start;
+    if (end < start || end - start > 10) continue;
+    for (let page = start; page <= end; page += 1) {
+      for (const entry of pdfEntries) {
+        if (entry.page === page && !seen.has(entry.key)) {
+          seen.add(entry.key);
+          matches.push({ ...entry, excerpt: findBestExcerpt(entry.content, content), inferred: false });
+        }
+      }
+    }
+  }
+  return matches;
+}
+
+function detectRelatedSections(content, catalog) {
+  const replyTerms = extractTerms(content);
+  if (replyTerms.size < 3) return [];
+
+  const scored = [];
+  for (const entry of catalog.values()) {
+    const sectionTerms = extractTerms(entry.content);
+    if (!sectionTerms.size) continue;
+    let overlap = 0;
+    for (const term of replyTerms) {
+      if (sectionTerms.has(term)) overlap += 1;
+    }
+    if (overlap >= 3) {
+      const score = overlap / Math.sqrt(sectionTerms.size + 4);
+      scored.push({ entry, overlap, score });
+    }
+  }
+
+  scored.sort((a, b) => b.score - a.score || b.overlap - a.overlap);
+  return scored.slice(0, 3).map(({ entry }) => ({
+    ...entry,
+    excerpt: findBestExcerpt(entry.content, content),
+    inferred: true,
+  }));
+}
+
+export function resolveMessageCitations(content, documents = [], { pending = false } = {}) {
+  if (!content || !documents?.length) {
+    return { displayContent: content ?? '', copyContent: content ?? '', citations: [], inferredOnly: false };
+  }
+
+  const catalog = buildSectionCatalog(documents);
+  const citedMap = new Map();
+  const citationRegex = /\[((?:D\d+\s*:\s*[ps]\d+)(?:\s*[;,]\s*(?:D\d+\s*:\s*)?[ps]\d+)*)\]/gi;
+
+  // Hide an incomplete trailing "[D1:..." tag while streaming so tokens don't flicker.
+  let safeContent = pending ? content.replace(/\[D\d*(?::[ps]?\d*)?$/i, '') : content;
+
+  const transform = (forCopy) =>
+    safeContent.replace(citationRegex, (fullMatch, group, offset) => {
+      const entries = parseCitationGroup(group, catalog);
+      if (!entries.length) return fullMatch;
+
+      const contextSlice = safeContent.slice(Math.max(0, offset - 180), offset);
+      for (const entry of entries) {
+        if (!citedMap.has(entry.key)) {
+          citedMap.set(entry.key, {
+            ...entry,
+            excerpt: findBestExcerpt(entry.content, contextSlice),
+            inferred: false,
+          });
+        }
+      }
+
+      if (forCopy) {
+        return `(${entries.map((entry) => entry.inlineLabel).join(', ')})`;
+      }
+      return entries.map((entry) => `[${entry.inlineLabel}](#cite-${entry.key})`).join(' ');
+    });
+
+  const displayContent = transform(false);
+  const copyContent = transform(true);
+  let citations = [...citedMap.values()];
+  let inferredOnly = false;
+
+  if (!citations.length) {
+    citations = detectExplicitPageMentions(content, catalog);
+  }
+  if (!citations.length && !pending) {
+    citations = detectRelatedSections(content, catalog);
+    inferredOnly = citations.length > 0;
+  }
+
+  return { displayContent, copyContent, citations, inferredOnly };
 }
