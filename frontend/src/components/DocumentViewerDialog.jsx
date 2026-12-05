@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FiChevronLeft, FiChevronRight, FiFileText, FiX } from 'react-icons/fi';
 import { summarizeDocument } from '../documentParser.js';
 
@@ -62,7 +62,7 @@ export default function DocumentViewerDialog({
           <span className="study-icon" aria-hidden="true"><FiFileText /></span>
           <div>
             <h2 id="doc-viewer-title">{activeDoc.name}</h2>
-            <p>{summarizeDocument(activeDoc)}{currentSection ? ` Â· Viewing ${currentSection.label}` : ''}</p>
+            <p>{summarizeDocument(activeDoc)}{currentSection ? ` · Viewing ${currentSection.label}` : ''}</p>
           </div>
         </div>
         <button className="icon-btn" type="button" onClick={onClose} aria-label="Close document viewer">
@@ -87,6 +87,70 @@ export default function DocumentViewerDialog({
           ))}
         </div>
       )}
+
+      <div className="document-layout">
+        <nav className="document-outline" aria-label="Pages and sections">
+          {sections.map((section, index) => {
+            const isCited = initialRef && index === initialSectionIndex && docIndex === initialDocumentIndex;
+            return (
+              <button
+                key={section.ref}
+                type="button"
+                className={`document-section-btn${index === sectionIndex ? ' active' : ''}`}
+                onClick={() => setSectionIndex(index)}
+              >
+                <span className="document-section-label">
+                  {section.label}
+                  {isCited && <em className="document-cited-tag">Cited</em>}
+                </span>
+                {section.title && !section.label.includes(section.title) && (
+                  <small>{section.title}</small>
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {currentSection && (
+          <section className="document-reader" aria-label={currentSection.label}>
+            <div className="document-reader-head">
+              <div>
+                <strong>{currentSection.label}</strong>
+                {currentSection.title && !currentSection.label.includes(currentSection.title) && (
+                  <span> · {currentSection.title}</span>
+                )}
+                {currentSection.startLine != null && currentSection.endLine != null &&
+                  !currentSection.label.includes('Lines') && !currentSection.label.includes('Line ') && (
+                  <small> (Lines {currentSection.startLine}–{currentSection.endLine})</small>
+                )}
+              </div>
+              <div className="document-reader-nav">
+                <button
+                  type="button"
+                  className="copy-btn"
+                  disabled={sectionIndex <= 0}
+                  onClick={() => setSectionIndex((i) => Math.max(0, i - 1))}
+                  aria-label="Previous section"
+                >
+                  <FiChevronLeft />
+                  <span>Prev</span>
+                </button>
+                <button
+                  type="button"
+                  className="copy-btn"
+                  disabled={sectionIndex >= sections.length - 1}
+                  onClick={() => setSectionIndex((i) => Math.min(sections.length - 1, i + 1))}
+                  aria-label="Next section"
+                >
+                  <span>Next</span>
+                  <FiChevronRight />
+                </button>
+              </div>
+            </div>
+            <pre className="document-reader-body">{currentSection.content}</pre>
+          </section>
+        )}
+      </div>
     </dialog>
   );
 }
