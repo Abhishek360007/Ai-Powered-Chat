@@ -872,6 +872,113 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex="0"
   background: color-mix(in srgb, var(--accent) 18%, var(--accent-wash));
 }
 
+.sources-panel {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.sources-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+  letter-spacing: .02em;
+}
+
+.sources-heading > svg { color: var(--accent); }
+
+.sources-count {
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--wash);
+  color: var(--text);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.sources-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 8px;
+}
+
+.source-card {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  text-align: left;
+  transition: border-color .15s, background .15s;
+}
+
+.source-card:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent-wash) 45%, var(--surface));
+}
+
+.source-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.source-doc-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.source-doc-name > svg { flex-shrink: 0; color: var(--accent); }
+.source-doc-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.source-badge {
+  flex-shrink: 0;
+  max-width: 65%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--accent-wash);
+  color: var(--accent);
+  font-size: 10px;
+  font-weight: 650;
+}
+
+.source-section-title {
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.source-lines {
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.source-excerpt {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 @keyframes arrive {
   from { opacity: 0; transform: translateY(5px); }
   to { opacity: 1; transform: none; }
