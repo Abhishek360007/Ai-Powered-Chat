@@ -11,6 +11,7 @@ import {
   FiX,
 } from 'react-icons/fi';
 import { streamChat } from '../api.js';
+import { serializeDocumentsForApi } from '../documentParser.js';
 
 const STUDY_FORMATS = [
   { id: 'flashcards', label: 'Flashcards', description: 'Recall key ideas before revealing them.', icon: FiLayers },
@@ -112,7 +113,7 @@ export default function StudyMode({ messages, documents, settings, catalog, onCl
         conversationId: crypto.randomUUID(),
         history: context,
         settings: requestSettings,
-        documents,
+        documents: serializeDocumentsForApi(documents),
         signal: controller.current.signal,
         onToken: (token) => { response += token; },
       });
