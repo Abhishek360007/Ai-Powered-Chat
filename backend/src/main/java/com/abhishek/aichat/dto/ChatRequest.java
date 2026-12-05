@@ -30,10 +30,26 @@ public record ChatRequest(
             @NotBlank @Pattern(regexp = "user|assistant") String role,
             @NotBlank @Size(max = 16000) String content) {}
 
+    public record DocumentSection(
+            @NotBlank @Size(max = 32) String ref,
+            @NotBlank @Size(max = 160) String label,
+            @Min(1) @Max(500) Integer page,
+            @Size(max = 160) String title,
+            @Min(1) Integer startLine,
+            @Min(1) Integer endLine,
+            @NotBlank @Size(max = 20000, message = "Each section must be at most 20000 characters")
+            String content) {}
+
     public record DocumentContext(
             @NotBlank @Size(max = 255) String name,
             @NotBlank @Size(max = 20000, message = "Each document must be at most 20000 characters")
-            String content) {}
+            String content,
+            @Size(max = 100, message = "At most 100 sections per document")
+            List<@NotNull @Valid DocumentSection> sections) {
+        public DocumentContext(String name, String content) {
+            this(name, content, null);
+        }
+    }
 
     public record ResponseSettings(
             @Size(max = 200) String model,
