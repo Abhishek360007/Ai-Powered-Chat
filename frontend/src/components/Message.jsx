@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { FiAlertTriangle, FiCheck, FiCopy, FiEdit2, FiFileText, FiRefreshCw, FiUser } from 'react-icons/fi';
+import { resolveMessageCitations } from '../documentParser.js';
 
 function CopyButton({ text, label = 'Copy' }) {
   const [copied, setCopied] = useState(false);
@@ -36,18 +37,50 @@ function CodeBlock({ children, ...props }) {
   );
 }
 
-const markdownComponents = {
-  pre: CodeBlock,
-  a: (props) => <a {...props} target="_blank" rel="noreferrer" />,
-};
-
 function formatTime(ts) {
   return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-export default function Message({ message, onEdit, onRegenerate, disabled, canRegenerate }) {
+export default function Message({
+  message, onEdit, onRegenerate, disabled, canRegenerate, contextDocuments = [], onInspectDocument,
+}) {
   const isUser = message.role === 'user';
   const [edit, setEdit] = useState(null);
+
+  const { displayContent, copyContent, citations } = useMemo(() => {
+    if (isUser) {
+      return { displayContent: message.content, copyContent: message.content, citations: [] };
+    }
+    return resolveMessageCitations(message.content, contextDocuments, { pending: message.pending });
+  }, [isUser, message.content, message.pending, contextDocuments]);
+
+  const citationByKey = useMemo(
+    () => new Map(citations.map((citation) => [citation.key, citation])),
+    [citations],
+  );
+
+  const markdownComponents = useMemo(() => ({
+    pre: CodeBlock,
+    a: ({ href, children, ...props }) => {
+      if (href?.startsWith('#cite-')) {
+        const key = href.slice('#cite-'.length);
+        const citation = citationByKey.get(key);
+        if (citation) {
+          return (
+            <button
+              type="button"
+              className="citation-pill"
+              title={`${citation.documentName} · ${citation.label} — View supporting passage`}
+              onClick={() => onInspectDocument?.(contextDocuments, citation.docIndex, citation.ref)}
+            >
+              {children}
+            </button>
+          );
+        }
+      }
+      return <a href={href} {...props} target="_blank" rel="noreferrer">{children}</a>;
+    },
+  }), [citationByKey, contextDocuments, onInspectDocument]);
 
   const submitEdit = (event) => {
     event.preventDefault();
@@ -86,7 +119,7 @@ export default function Message({ message, onEdit, onRegenerate, disabled, canRe
           ) : (
             <div className="markdown">
               <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
-                {message.content}
+                {displayContent}
               </ReactMarkdown>
               {message.pending && <span className="cursor" />}
             </div>
@@ -110,7 +143,7 @@ export default function Message({ message, onEdit, onRegenerate, disabled, canRe
 
         <div className="meta">
           <span>{formatTime(message.createdAt)}</span>
-          {!isUser && !message.pending && message.content && <CopyButton text={message.content} />}
+          {!isUser && !message.pending && message.content && <CopyButton text={copyContent} />}
           {isUser && edit === null && (
             <button className="copy-btn" disabled={disabled} onClick={() => setEdit(message.content)}>
               <FiEdit2 /><span>Edit</span>
