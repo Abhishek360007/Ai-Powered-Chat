@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
-import { FiAlertTriangle, FiCheck, FiCopy, FiEdit2, FiFileText, FiRefreshCw, FiUser } from 'react-icons/fi';
+import { FiAlertTriangle, FiBookOpen, FiCheck, FiCopy, FiEdit2, FiFileText, FiRefreshCw, FiUser } from 'react-icons/fi';
 import { resolveMessageCitations } from '../documentParser.js';
 
 function CopyButton({ text, label = 'Copy' }) {
@@ -47,9 +47,9 @@ export default function Message({
   const isUser = message.role === 'user';
   const [edit, setEdit] = useState(null);
 
-  const { displayContent, copyContent, citations } = useMemo(() => {
+  const { displayContent, copyContent, citations, inferredOnly } = useMemo(() => {
     if (isUser) {
-      return { displayContent: message.content, copyContent: message.content, citations: [] };
+      return { displayContent: message.content, copyContent: message.content, citations: [], inferredOnly: false };
     }
     return resolveMessageCitations(message.content, contextDocuments, { pending: message.pending });
   }, [isUser, message.content, message.pending, contextDocuments]);
@@ -131,6 +131,45 @@ export default function Message({
                 <li key={document.id}><FiFileText aria-hidden="true" /><span>{document.name}</span></li>
               ))}
             </ul>
+          )}
+
+          {!isUser && citations.length > 0 && edit === null && (
+            <section
+              className="sources-panel"
+              aria-label={inferredOnly ? 'Related document sections' : 'Supporting pages and sections'}
+            >
+              <div className="sources-heading">
+                <FiBookOpen aria-hidden="true" />
+                <span>{inferredOnly ? 'Related document sections' : 'Supporting pages & sections'}</span>
+                <span className="sources-count">{citations.length}</span>
+              </div>
+              <div className="sources-grid">
+                {citations.map((citation) => (
+                  <button
+                    key={citation.key}
+                    type="button"
+                    className="source-card"
+                    onClick={() => onInspectDocument?.(contextDocuments, citation.docIndex, citation.ref)}
+                  >
+                    <div className="source-card-head">
+                      <span className="source-doc-name">
+                        <FiFileText aria-hidden="true" />
+                        <span>{citation.documentName}</span>
+                      </span>
+                      <span className="source-badge">{citation.label}</span>
+                    </div>
+                    {citation.title && !citation.label.includes(citation.title) && (
+                      <div className="source-section-title">{citation.title}</div>
+                    )}
+                    {citation.startLine != null && citation.endLine != null &&
+                      !citation.label.includes('Lines') && !citation.label.includes('Line ') && (
+                      <div className="source-lines">Lines {citation.startLine}–{citation.endLine}</div>
+                    )}
+                    {citation.excerpt && <p className="source-excerpt">{citation.excerpt}</p>}
+                  </button>
+                ))}
+              </div>
+            </section>
           )}
 
           {message.error && (
