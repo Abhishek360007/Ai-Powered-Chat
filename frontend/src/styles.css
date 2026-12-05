@@ -850,6 +850,28 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex="0"
 .study-complete > p { margin: 0; color: var(--muted); font-size: 14px; }
 .study-complete .study-footer { width: 100%; }
 
+/* Document citations & source viewer */
+.citation-pill {
+  display: inline-flex;
+  align-items: center;
+  margin: 0 2px;
+  padding: 1px 6px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+  border-radius: 999px;
+  background: var(--accent-wash);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.45;
+  vertical-align: baseline;
+  transition: border-color .15s, background .15s;
+}
+
+.citation-pill:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, var(--accent-wash));
+}
+
 @keyframes arrive {
   from { opacity: 0; transform: translateY(5px); }
   to { opacity: 1; transform: none; }
