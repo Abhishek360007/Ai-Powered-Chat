@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   --page: #f9f7f2;
   --sidebar: #efebe2;
   --surface: #fffdf8;
@@ -542,7 +542,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex="0"
   transition: border-color .15s;
 }
 
-.composer-box:focus-within { border-color: var(--accent); }
+.composer-box:focus-within, .composer-box.drag-active { border-color: var(--accent); }
+.composer-box.drag-active { background: color-mix(in srgb, var(--accent-wash) 45%, var(--surface)); }
 .is-empty .composer-box { min-height: 107px; }
 .attachment-list { display: flex; flex-wrap: wrap; gap: 7px; padding: 1px 2px 6px; }
 
@@ -560,18 +561,63 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex="0"
   font-size: 11px;
 }
 
-.attachment-chip > span, .message-documents li span {
+.attachment-chip-btn, .message-doc-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+}
+
+.attachment-chip-btn:hover, .message-doc-btn:hover { color: var(--text); }
+.attachment-name, .message-doc-btn > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.attachment-chip > svg, .message-documents li svg { flex-shrink: 0; color: var(--accent); }
+.attachment-meta, .message-doc-btn small {
+  flex-shrink: 0;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.attachment-chip-btn > svg, .message-doc-btn > svg { flex-shrink: 0; color: var(--accent); }
 .attachment-remove { width: 20px; height: 20px; margin: -2px -3px -2px 0; }
 .attachment-reading { align-self: center; color: var(--muted); font-size: 11px; }
 .attachment-error { margin: 4px 2px 0; color: var(--danger); font-size: 12px; }
 .message-documents { display: flex; flex-wrap: wrap; gap: 6px; padding: 0; margin: 8px 0 0; list-style: none; }
 .file-input { display: none; }
+
+.doc-quick-prompts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 2px 6px;
+}
+
+.doc-quick-prompt {
+  padding: 4px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--page);
+  color: var(--muted);
+  font-size: 11px;
+  transition: border-color .15s, color .15s, background .15s;
+}
+
+.doc-quick-prompt:hover {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+  color: var(--text);
+}
 
 .composer textarea {
   display: block;
