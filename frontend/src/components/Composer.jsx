@@ -4,8 +4,23 @@ import { extractDocument, summarizeDocument } from '../documentParser.js';
 
 const MAX_LENGTH = 4000;
 
+const DOCUMENT_PROMPTS = [
+  'Summarize the key points and cite each supporting page or section.',
+  'What are the main recommendations or action items?',
+  'List any important numbers, dates, or caveats.',
+];
+
 export default function Composer({
-  onSend, onStop, streaming, text, setText, inputRef, attachments, setAttachments, contextDocuments = [], onInspectDocument,
+  onSend,
+  onStop,
+  streaming,
+  text,
+  setText,
+  inputRef,
+  attachments,
+  setAttachments,
+  contextDocuments = [],
+  onInspectDocument,
 }) {
   const fileInput = useRef(null);
   const [readingFiles, setReadingFiles] = useState(false);
@@ -110,11 +125,16 @@ export default function Composer({
                   <span className="attachment-name">{file.name}</span>
                   <span className="attachment-meta">{summarizeDocument(file)}</span>
                 </button>
-                {attachments.length > 0 && <button type="button" className="icon-btn attachment-remove"
-                  aria-label={`Remove ${file.name}`}
-                  onClick={() => setAttachments((current) => current.filter((item) => item.id !== file.id))}>
-                  <FiX />
-                </button>}
+                {attachments.length > 0 && (
+                  <button
+                    type="button"
+                    className="icon-btn attachment-remove"
+                    aria-label={`Remove ${file.name}`}
+                    onClick={() => setAttachments((current) => current.filter((item) => item.id !== file.id))}
+                  >
+                    <FiX />
+                  </button>
+                )}
               </span>
             ))}
             {!attachments.length && contextDocuments.length > 0 && (
@@ -123,25 +143,59 @@ export default function Composer({
             {readingFiles && <span className="attachment-reading" role="status">Reading documents…</span>}
           </div>
         )}
+
+        {attachments.length > 0 && !text.trim() && !streaming && (
+          <div className="doc-quick-prompts" aria-label="Suggested document questions">
+            {DOCUMENT_PROMPTS.map((prompt) => (
+              <button
+                key={prompt}
+                type="button"
+                className="doc-quick-prompt"
+                onClick={() => {
+                  setText(prompt);
+                  inputRef.current?.focus();
+                }}
+              >
+                {prompt}
+              </button>
+            ))}
+          </div>
+        )}
+
         <textarea
           ref={inputRef}
           rows={1}
           value={text}
           maxLength={MAX_LENGTH}
-          placeholder="Message Nova…"
+          placeholder={
+            visibleDocuments.length > 0
+              ? 'Ask a question about your attached documents…'
+              : 'Message Nova or drop a PDF / text file…'
+          }
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onKeyDown}
           aria-label="Message"
         />
         <div className="composer-toolbar">
-          <button type="button" className="attach-btn" disabled={streaming || readingFiles || attachments.length >= 5}
-            onClick={() => fileInput.current?.click()} aria-label="Attach TXT, Markdown, or PDF files"
-            title="Attach TXT, Markdown, or PDF files">
+          <button
+            type="button"
+            className="attach-btn"
+            disabled={streaming || readingFiles || attachments.length >= 5}
+            onClick={() => fileInput.current?.click()}
+            aria-label="Attach TXT, Markdown, or PDF files"
+            title="Attach TXT, Markdown, or PDF files"
+          >
             <FiPaperclip /><span>Attach PDF / text</span>
           </button>
-          <input ref={fileInput} className="file-input" type="file" multiple
+          <input
+            ref={fileInput}
+            className="file-input"
+            type="file"
+            multiple
             accept=".txt,.md,.markdown,.pdf,text/plain,text/markdown,application/pdf"
-            aria-label="Choose text, Markdown, or PDF documents" onChange={attachFiles} />
+            aria-label="Choose text, Markdown, or PDF documents"
+            onChange={attachFiles}
+          />
           <span className="hint"><kbd>Enter</kbd> to send</span>
           {streaming ? (
             <button className="send-btn stop" onClick={onStop} aria-label="Stop generating" title="Stop generating">
