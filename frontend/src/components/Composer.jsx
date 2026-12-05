@@ -5,11 +5,12 @@ import { extractDocument, summarizeDocument } from '../documentParser.js';
 const MAX_LENGTH = 4000;
 
 export default function Composer({
-  onSend, onStop, streaming, text, setText, inputRef, attachments, setAttachments, contextDocuments = [],
+  onSend, onStop, streaming, text, setText, inputRef, attachments, setAttachments, contextDocuments = [], onInspectDocument,
 }) {
   const fileInput = useRef(null);
   const [readingFiles, setReadingFiles] = useState(false);
   const [attachmentError, setAttachmentError] = useState('');
+  const [dragActive, setDragActive] = useState(false);
 
   useLayoutEffect(() => {
     const el = inputRef.current;
@@ -26,9 +27,8 @@ export default function Composer({
     setAttachments([]);
   };
 
-  const attachFiles = async (event) => {
-    const files = Array.from(event.currentTarget.files ?? []);
-    event.currentTarget.value = '';
+  const processFiles = async (fileList) => {
+    const files = Array.from(fileList ?? []);
     if (!files.length) return;
 
     const availableSlots = 5 - attachments.length;
@@ -53,6 +53,32 @@ export default function Composer({
     setReadingFiles(false);
   };
 
+  const attachFiles = async (event) => {
+    const files = Array.from(event.currentTarget.files ?? []);
+    event.currentTarget.value = '';
+    await processFiles(files);
+  };
+
+  const onDragOver = (event) => {
+    if (!event.dataTransfer?.types?.includes('Files')) return;
+    event.preventDefault();
+    if (!dragActive) setDragActive(true);
+  };
+
+  const onDragLeave = (event) => {
+    if (event.currentTarget.contains(event.relatedTarget)) return;
+    setDragActive(false);
+  };
+
+  const onDrop = (event) => {
+    if (!event.dataTransfer?.files?.length) return;
+    event.preventDefault();
+    setDragActive(false);
+    if (!streaming && !readingFiles) {
+      void processFiles(event.dataTransfer.files);
+    }
+  };
+
   const onKeyDown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
@@ -64,14 +90,26 @@ export default function Composer({
 
   return (
     <footer className="composer">
-      <div className="composer-box">
+      <div
+        className={`composer-box${dragActive ? ' drag-active' : ''}`}
+        onDragOver={onDragOver}
+        onDragLeave={onDragLeave}
+        onDrop={onDrop}
+      >
         {(visibleDocuments.length > 0 || readingFiles) && (
           <div className="attachment-list" aria-label="Attached documents">
             {visibleDocuments.map((file, index) => (
               <span className="attachment-chip" key={file.id ?? `${file.name}-${index}`}>
-                <FiFileText aria-hidden="true" />
-                <span className="attachment-name" title={file.name}>{file.name}</span>
-                <span className="attachment-meta">{summarizeDocument(file)}</span>
+                <button
+                  type="button"
+                  className="attachment-chip-btn"
+                  title={`Inspect pages and sections in ${file.name}`}
+                  onClick={() => onInspectDocument?.(visibleDocuments, index, null)}
+                >
+                  <FiFileText aria-hidden="true" />
+                  <span className="attachment-name">{file.name}</span>
+                  <span className="attachment-meta">{summarizeDocument(file)}</span>
+                </button>
                 {attachments.length > 0 && <button type="button" className="icon-btn attachment-remove"
                   aria-label={`Remove ${file.name}`}
                   onClick={() => setAttachments((current) => current.filter((item) => item.id !== file.id))}>
@@ -80,7 +118,7 @@ export default function Composer({
               </span>
             ))}
             {!attachments.length && contextDocuments.length > 0 && (
-              <span className="attachment-reading">Using documents from this chat</span>
+              <span className="attachment-reading">Using documents from this chat · click to inspect</span>
             )}
             {readingFiles && <span className="attachment-reading" role="status">Reading documents…</span>}
           </div>
