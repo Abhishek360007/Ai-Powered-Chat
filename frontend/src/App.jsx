@@ -7,10 +7,12 @@ import AccountDialog from './components/AccountDialog.jsx';
 import WorkspaceTools from './components/WorkspaceTools.jsx';
 import ResponseSettings, { DEFAULT_SETTINGS } from './components/ResponseSettings.jsx';
 import StudyMode from './components/StudyMode.jsx';
+import DocumentViewerDialog from './components/DocumentViewerDialog.jsx';
 import { isSavedConversation, loadLocalConversations, useConversations } from './useConversations.js';
 import { useHistorySync } from './useHistorySync.js';
 import { accountRequest, fetchModelSettings, streamChat, clearConversation } from './api.js';
 import { downloadConversation, parseConversationImport } from './conversationExport.js';
+import { serializeDocumentsForApi } from './documentParser.js';
 
 const STARTERS = [
   { icon: FiPenTool, label: 'Draft a message', prompt: 'Help me write a clear, friendly message about ' },
@@ -122,6 +124,7 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
   const [settings, setSettings] = useState(initialResponseSettings);
   const [showSettings, setShowSettings] = useState(false);
   const [showStudyMode, setShowStudyMode] = useState(false);
+  const [viewerState, setViewerState] = useState(null);
   const [catalog, setCatalog] = useState(null);
   const [catalogError, setCatalogError] = useState('');
   const [catalogAttempt, setCatalogAttempt] = useState(0);
@@ -197,7 +200,7 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
         conversationId,
         history,
         settings: requestSettings,
-        documents,
+        documents: serializeDocumentsForApi(documents),
         signal: controller.signal,
         onToken: (token) => {
           patchReply((m) => ({ content: m.content + token }));
@@ -393,11 +396,15 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
             <h1>What are you<br /><em>working on?</em></h1>
           </div>}
           {!empty && <MessageList key={active.id} messages={active.messages} onEdit={regenerate}
-            onRegenerate={(index) => regenerate(index - 1)} disabled={streaming} />}
+            onRegenerate={(index) => regenerate(index - 1)} disabled={streaming}
+            onInspectDocument={(documents, documentIndex = 0, sectionRef = null) =>
+              setViewerState({ documents, documentIndex, sectionRef })} />}
           <Composer onSend={(text, documents) => send(text, active.messages.length, documents)}
             onStop={stop} streaming={streaming}
             text={draft} setText={setDraft} inputRef={composerInput}
             attachments={draftDocuments} setAttachments={setDraftDocuments}
+            onInspectDocument={(documents, documentIndex = 0, sectionRef = null) =>
+              setViewerState({ documents, documentIndex, sectionRef })}
             contextDocuments={[...active.messages].reverse()
               .find((message) => message.role === 'user' && message.documents?.length)?.documents ?? []} />
           {empty && <section className="starters" aria-labelledby="starter-heading">
@@ -432,6 +439,12 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
         settings={settings}
         catalog={catalog}
         onClose={() => setShowStudyMode(false)}
+      />}
+      {viewerState && <DocumentViewerDialog
+        documents={viewerState.documents}
+        initialDocumentIndex={viewerState.documentIndex}
+        initialRef={viewerState.sectionRef}
+        onClose={() => setViewerState(null)}
       />}
     </div>
   );
