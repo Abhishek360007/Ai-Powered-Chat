@@ -73,6 +73,32 @@ class ChatControllerTest {
     }
 
     @Test
+    void acceptsDocumentSectionsInChatRequest() throws Exception {
+        when(chatService.chatConfigured(any(ChatRequest.class)))
+                .thenReturn(new ChatResponse("abc-123", "See [D1:p2].", Instant.now()));
+
+        mockMvc.perform(post("/api/chat")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "message": "Which page covers retries?",
+                                  "documents": [{
+                                    "name": "guide.pdf",
+                                    "content": "Overview\\n\\nRetry policy uses exponential backoff.",
+                                    "sections": [
+                                      {"ref": "p1", "label": "Page 1", "page": 1, "title": "Overview", "content": "Overview"},
+                                      {"ref": "p2", "label": "Page 2", "page": 2, "title": "Retries", "content": "Retry policy uses exponential backoff."}
+                                    ]
+                                  }]
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reply").value("See [D1:p2]."));
+
+        verify(chatService).chatConfigured(any(ChatRequest.class));
+    }
+
+    @Test
     void rejectsMalformedBody() throws Exception {
         mockMvc.perform(post("/api/chat")
                         .contentType(MediaType.APPLICATION_JSON)
