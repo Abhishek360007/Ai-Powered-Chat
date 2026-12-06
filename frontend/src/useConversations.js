@@ -22,7 +22,18 @@ export function loadLocalConversations() {
         ...c,
         pinned: Boolean(c.pinned),
         archived: Boolean(c.archived),
-        messages: c.messages.map((m) => ({ ...m, pending: false })),
+        messages: c.messages.map((m) => ({
+          ...m,
+          pending: false,
+          ...(m.comparison
+            ? {
+                comparison: {
+                  ...m.comparison,
+                  branches: m.comparison.branches.map((b) => ({ ...b, pending: false })),
+                },
+              }
+            : {}),
+        })),
       }));
     }
   } catch {
