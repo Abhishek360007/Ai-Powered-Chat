@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FiAlertTriangle,
   FiCheck,
@@ -60,10 +60,10 @@ function CompareBranchCard({
         <div className="compare-card-actions">
           {!branch.pending && branch.content && (
             <span className="compare-stat">
-              {duration ? `${duration} Â· ` : ''}{words}w
+              {duration ? `${duration} · ` : ''}{words}w
             </span>
           )}
-          {branch.pending && <span className="compare-stat">Streamingâ€¦</span>}
+          {branch.pending && <span className="compare-stat">Streaming…</span>}
           {!branch.pending && branch.content && (
             <>
               <CopyButton text={copyContent} />
@@ -146,6 +146,57 @@ export default function CompareMessage({
     return onlyDiffs ? diff.rows.filter((row) => row.type !== 'same') : diff.rows;
   }, [diff, onlyDiffs]);
 
+  const explainDifferences = async () => {
+    if (summarizing || !bothSettled) return;
+    summaryAbortRef.current?.abort();
+    const controller = new AbortController();
+    summaryAbortRef.current = controller;
+    setSummarizing(true);
+    setSummaryError('');
+    let buffer = '';
+    onSaveAiSummary?.('');
+
+    const comparisonPrompt = `Compare the following two assistant answers to the user prompt below.
+Highlight in 3-5 concise bullet points:
+- Key points both answers agree on
+- Important details, claims, or recommendations unique to Model A (${branchA.model}) vs Model B (${branchB.model})
+- Any meaningful differences in depth, tone, or accuracy
+
+User prompt: ${promptText || '(not provided)'}
+
+--- Model A (${branchA.model}) ---
+${branchA.content.slice(0, 6000)}
+
+--- Model B (${branchB.model}) ---
+${branchB.content.slice(0, 6000)}`;
+
+    try {
+      await streamChat({
+        message: comparisonPrompt,
+        conversationId: crypto.randomUUID(),
+        history: [],
+        settings: {
+          ...settings,
+          model: catalog?.models.includes(settings?.model) ? settings.model : null,
+          temperature: 0.2,
+          maxTokens: Math.max(settings?.maxTokens ?? 0, 768),
+        },
+        signal: controller.signal,
+        onToken: (token) => {
+          buffer += token;
+          onSaveAiSummary?.(buffer);
+        },
+      });
+    } catch (error) {
+      if (error.name !== 'AbortError') {
+        setSummaryError(error.message || 'Could not summarize differences.');
+      }
+    } finally {
+      summaryAbortRef.current = null;
+      setSummarizing(false);
+    }
+  };
+
   return (
     <div className="compare-panel">
       <div className="compare-toolbar">
@@ -179,14 +230,24 @@ export default function CompareMessage({
               {metrics.similarityPct}% overlap
             </span>
             <span className="compare-metric-pill">
-              A: {metrics.wordsA}w{formatDuration(metrics.durationMsA) ? ` Â· ${formatDuration(metrics.durationMsA)}` : ''}
+              A: {metrics.wordsA}w{formatDuration(metrics.durationMsA) ? ` · ${formatDuration(metrics.durationMsA)}` : ''}
             </span>
             <span className="compare-metric-pill">
-              B: {metrics.wordsB}w{formatDuration(metrics.durationMsB) ? ` Â· ${formatDuration(metrics.durationMsB)}` : ''}
+              B: {metrics.wordsB}w{formatDuration(metrics.durationMsB) ? ` · ${formatDuration(metrics.durationMsB)}` : ''}
             </span>
+            <button
+              type="button"
+              className="compare-explain-btn"
+              disabled={summarizing}
+              onClick={explainDifferences}
+            >
+              {comparison.aiSummary ? <FiRefreshCw aria-hidden="true" /> : <FiZap aria-hidden="true" />}
+              <span>{summarizing ? 'Analyzing…' : comparison.aiSummary ? 'Re-analyze diffs' : 'Explain differences'}</span>
+            </button>
           </div>
         )}
       </div>
+
       {view === 'side-by-side' ? (
         <div className="compare-grid">
           {comparison.branches.map((branch, index) => (
@@ -265,6 +326,25 @@ export default function CompareMessage({
             </div>
           )}
         </div>
+      )}
+
+      {(comparison.aiSummary || summarizing || summaryError) && (
+        <section className="compare-ai-summary" aria-label="AI difference summary">
+          <div className="compare-ai-summary-head">
+            <FiZap aria-hidden="true" />
+            <strong>Key differences summary</strong>
+            {comparison.aiSummary && !summarizing && <CopyButton text={comparison.aiSummary} />}
+          </div>
+          {summaryError ? (
+            <div className="error"><FiAlertTriangle /> {summaryError}</div>
+          ) : (
+            <MarkdownReply
+              displayContent={comparison.aiSummary || ''}
+              pending={summarizing}
+              showSources={false}
+            />
+          )}
+        </section>
       )}
     </div>
   );
