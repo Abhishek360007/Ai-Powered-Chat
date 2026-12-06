@@ -1,4 +1,4 @@
-﻿:root {
+:root {
   --page: #f9f7f2;
   --sidebar: #efebe2;
   --surface: #fffdf8;
@@ -1563,6 +1563,9 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex="0"
   .document-outline { flex-direction: row; overflow-x: auto; overflow-y: hidden; padding-right: 0; padding-bottom: 4px; }
   .document-section-btn { flex: 0 0 auto; max-width: 210px; }
   .sources-grid { grid-template-columns: 1fr; }
+  .compare-grid { grid-template-columns: 1fr; }
+  .compare-diff-header, .compare-diff-row { grid-template-columns: 1fr; }
+  .compare-diff-header > div:first-child, .compare-diff-cell.left { border-right: 0; border-bottom: 1px solid var(--border); }
 }
 
 @media (max-width: 460px) {
