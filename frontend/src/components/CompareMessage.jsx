@@ -110,3 +110,98 @@ function CompareBranchCard({
     </section>
   );
 }
+
+export default function CompareMessage({
+  message,
+  promptText,
+  contextDocuments = [],
+  onInspectDocument,
+  onPreferBranch,
+  onSaveAiSummary,
+  settings,
+  catalog,
+  disabled,
+}) {
+  const { comparison } = message;
+  const [branchA, branchB] = comparison.branches;
+  const [view, setView] = useState('side-by-side');
+  const [onlyDiffs, setOnlyDiffs] = useState(false);
+  const [summarizing, setSummarizing] = useState(false);
+  const [summaryError, setSummaryError] = useState('');
+  const summaryAbortRef = useRef(null);
+
+  useEffect(() => () => summaryAbortRef.current?.abort(), []);
+
+  const bothSettled = !branchA.pending && !branchB.pending && branchA.content && branchB.content;
+  const metrics = useMemo(
+    () => computeComparisonMetrics(branchA.content, branchB.content, branchA.durationMs, branchB.durationMs),
+    [branchA.content, branchB.content, branchA.durationMs, branchB.durationMs],
+  );
+  const diff = useMemo(
+    () => (view === 'diff' ? computeSplitDiff(branchA.content, branchB.content) : null),
+    [view, branchA.content, branchB.content],
+  );
+  const visibleRows = useMemo(() => {
+    if (!diff) return [];
+    return onlyDiffs ? diff.rows.filter((row) => row.type !== 'same') : diff.rows;
+  }, [diff, onlyDiffs]);
+
+  return (
+    <div className="compare-panel">
+      <div className="compare-toolbar">
+        <div className="compare-tabs" role="tablist" aria-label="Comparison view">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'side-by-side'}
+            className={`compare-tab${view === 'side-by-side' ? ' active' : ''}`}
+            onClick={() => setView('side-by-side')}
+          >
+            <FiColumns aria-hidden="true" />
+            <span>Side by side</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={view === 'diff'}
+            disabled={!branchA.content && !branchB.content}
+            className={`compare-tab${view === 'diff' ? ' active' : ''}`}
+            onClick={() => setView('diff')}
+          >
+            <FiGitCommit aria-hidden="true" />
+            <span>Compare differences</span>
+          </button>
+        </div>
+
+        {bothSettled && (
+          <div className="compare-metrics">
+            <span className="compare-metric-pill" title="Vocabulary overlap between the two answers">
+              {metrics.similarityPct}% overlap
+            </span>
+            <span className="compare-metric-pill">
+              A: {metrics.wordsA}w{formatDuration(metrics.durationMsA) ? ` Â· ${formatDuration(metrics.durationMsA)}` : ''}
+            </span>
+            <span className="compare-metric-pill">
+              B: {metrics.wordsB}w{formatDuration(metrics.durationMsB) ? ` Â· ${formatDuration(metrics.durationMsB)}` : ''}
+            </span>
+          </div>
+        )}
+      </div>
+
+      <div className="compare-grid">
+          {comparison.branches.map((branch, index) => (
+            <CompareBranchCard
+              key={`${branch.model}-${index}`}
+              branch={branch}
+              index={index}
+              isPreferred={comparison.preferredIndex === index}
+              onPrefer={() => onPreferBranch?.(index)}
+              contextDocuments={contextDocuments}
+              onInspectDocument={onInspectDocument}
+              disabled={disabled || branch.pending}
+            />
+          ))}
+        </div>
+    </div>
+  );
+}
