@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { FiArrowUpRight, FiBookOpen, FiList, FiMenu, FiMoon, FiPenTool, FiSliders, FiSun, FiUser, FiX } from 'react-icons/fi';
+import { FiArrowUpRight, FiBookOpen, FiColumns, FiList, FiMenu, FiMoon, FiPenTool, FiSliders, FiSun, FiUser, FiX } from 'react-icons/fi';
 import Sidebar from './components/Sidebar.jsx';
 import MessageList from './components/MessageList.jsx';
 import Composer from './components/Composer.jsx';
@@ -125,6 +125,9 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
   const [showSettings, setShowSettings] = useState(false);
   const [showStudyMode, setShowStudyMode] = useState(false);
   const [viewerState, setViewerState] = useState(null);
+  const [compareMode, setCompareMode] = useState(false);
+  const [compareModels, setCompareModels] = useState(['', '']);
+  const [compareTemps, setCompareTemps] = useState([0.2, 0.8]);
   const [catalog, setCatalog] = useState(null);
   const [catalogError, setCatalogError] = useState('');
   const [catalogAttempt, setCatalogAttempt] = useState(0);
@@ -157,6 +160,38 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
   useEffect(() => {
     localStorage.setItem('nova.response-settings', JSON.stringify(settings));
   }, [settings]);
+
+  const availableModels = catalog?.models ?? [];
+  const resolvedCompareModels = [
+    availableModels.includes(compareModels[0]) ? compareModels[0] : (availableModels[0] ?? ''),
+    availableModels.includes(compareModels[1])
+      ? compareModels[1]
+      : (availableModels[1] ?? availableModels[0] ?? ''),
+  ];
+
+  const preferBranch = (messageId, branchIndex) => {
+    updateMessages(active.id, (messages) =>
+      messages.map((m) => {
+        if (m.id !== messageId || !m.comparison) return m;
+        const chosen = m.comparison.branches[branchIndex];
+        return {
+          ...m,
+          content: chosen?.content || m.content,
+          comparison: { ...m.comparison, preferredIndex: branchIndex },
+        };
+      }),
+    );
+  };
+
+  const saveAiSummary = (messageId, aiSummary) => {
+    updateMessages(active.id, (messages) =>
+      messages.map((m) =>
+        m.id === messageId && m.comparison
+          ? { ...m, comparison: { ...m.comparison, aiSummary } }
+          : m,
+      ),
+    );
+  };
 
   const send = async (text, promptIndex = active.messages.length, attachedDocuments) => {
     if (abortRef.current) return;
@@ -369,6 +404,15 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
             {empty ? <span className="chat-title">{active.title}</span> : <h1 className="chat-title">{active.title}</h1>}
           </div>
           <div className="header-tools">
+            <button
+              className={`icon-btn header-action${compareMode ? ' active' : ''}`}
+              onClick={() => setCompareMode((value) => !value)}
+              aria-label="Compare two models"
+              aria-pressed={compareMode}
+              title="Compare two models side by side"
+            >
+              <FiColumns />
+            </button>
             <button className="icon-btn header-action" onClick={() => setShowSettings(true)}
               aria-label="Response settings" title="Response settings">
               <FiSliders />
@@ -397,12 +441,23 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
           </div>}
           {!empty && <MessageList key={active.id} messages={active.messages} onEdit={regenerate}
             onRegenerate={(index) => regenerate(index - 1)} disabled={streaming}
+            onPreferBranch={preferBranch}
+            onSaveAiSummary={saveAiSummary}
+            settings={settings}
+            catalog={catalog}
             onInspectDocument={(documents, documentIndex = 0, sectionRef = null) =>
               setViewerState({ documents, documentIndex, sectionRef })} />}
           <Composer onSend={(text, documents) => send(text, active.messages.length, documents)}
             onStop={stop} streaming={streaming}
             text={draft} setText={setDraft} inputRef={composerInput}
             attachments={draftDocuments} setAttachments={setDraftDocuments}
+            compareMode={compareMode}
+            onToggleCompare={setCompareMode}
+            availableModels={availableModels}
+            compareModels={resolvedCompareModels}
+            onChangeCompareModels={setCompareModels}
+            compareTemps={compareTemps}
+            onChangeCompareTemps={setCompareTemps}
             onInspectDocument={(documents, documentIndex = 0, sectionRef = null) =>
               setViewerState({ documents, documentIndex, sectionRef })}
             contextDocuments={[...active.messages].reverse()
