@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { FiAlertTriangle, FiEdit2, FiFileText, FiRefreshCw, FiUser } from 'react-icons/fi';
 import { summarizeDocument } from '../documentParser.js';
+import CompareMessage from './CompareMessage.jsx';
 import { CopyButton, MarkdownReply, useResolvedCitations } from './MarkdownContent.jsx';
 
 function formatTime(ts) {
@@ -9,18 +10,24 @@ function formatTime(ts) {
 
 export default function Message({
   message,
+  promptText,
   onEdit,
   onRegenerate,
   disabled,
   canRegenerate,
   contextDocuments = [],
   onInspectDocument,
+  onPreferBranch,
+  onSaveAiSummary,
+  settings,
+  catalog,
 }) {
   const isUser = message.role === 'user';
+  const isComparison = !isUser && Boolean(message.comparison);
   const [edit, setEdit] = useState(null);
 
   const { displayContent, copyContent, citations, inferredOnly } = useResolvedCitations(
-    isUser ? '' : message.content,
+    isUser || isComparison ? '' : message.content,
     contextDocuments,
     message.pending,
   );
@@ -31,7 +38,7 @@ export default function Message({
   };
 
   return (
-    <article className={`message ${isUser ? 'user' : 'assistant'}`}>
+    <article className={`message ${isUser ? 'user' : 'assistant'}${isComparison ? ' is-comparison' : ''}`}>
       <div className="avatar" aria-hidden="true">
         {isUser ? <FiUser /> : <img src="/favicon.svg" alt="" />}
       </div>
@@ -59,6 +66,18 @@ export default function Message({
             </form>
           ) : isUser ? (
             <p className="plain">{message.content}</p>
+          ) : isComparison ? (
+            <CompareMessage
+              message={message}
+              promptText={promptText}
+              contextDocuments={contextDocuments}
+              onInspectDocument={onInspectDocument}
+              onPreferBranch={onPreferBranch}
+              onSaveAiSummary={onSaveAiSummary}
+              settings={settings}
+              catalog={catalog}
+              disabled={disabled}
+            />
           ) : message.pending && !message.content ? (
             <span className="typing" aria-label="Nova is typing">
               <i />
@@ -105,7 +124,7 @@ export default function Message({
 
         <div className="meta">
           <span>{formatTime(message.createdAt)}</span>
-          {!isUser && !message.pending && message.content && <CopyButton text={copyContent} />}
+          {!isUser && !isComparison && !message.pending && message.content && <CopyButton text={copyContent} />}
           {isUser && edit === null && (
             <button className="copy-btn" disabled={disabled} onClick={() => setEdit(message.content)}>
               <FiEdit2 /><span>Edit</span>
