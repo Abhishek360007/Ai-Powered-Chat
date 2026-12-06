@@ -1,4 +1,4 @@
-﻿const STOP_WORDS = new Set([
+const STOP_WORDS = new Set([
   'about', 'above', 'after', 'again', 'against', 'all', 'also', 'among', 'and', 'any', 'are',
   'because', 'been', 'before', 'being', 'below', 'between', 'both', 'but', 'can', 'could',
   'did', 'does', 'doing', 'done', 'down', 'during', 'each', 'either', 'else', 'even', 'every',
@@ -78,4 +78,168 @@ export function computeComparisonMetrics(textA = '', textB = '', durationMsA = n
     uniqueTermsA: topUniqueTerms(termsA, termsB),
     uniqueTermsB: topUniqueTerms(termsB, termsA),
   };
+}
+
+function lcsOps(left, right) {
+  const m = left.length;
+  const n = right.length;
+  if (m * n > 90000) {
+    // Safety fallback for unusually huge outputs: treat as simple prefix/suffix + middle diff.
+    let prefix = 0;
+    while (prefix < m && prefix < n && left[prefix] === right[prefix]) prefix += 1;
+    let suffix = 0;
+    while (suffix < m - prefix && suffix < n - prefix && left[m - 1 - suffix] === right[n - 1 - suffix]) {
+      suffix += 1;
+    }
+    const ops = [];
+    for (let i = 0; i < prefix; i += 1) ops.push({ type: 'same', left: left[i], right: right[i] });
+    for (let i = prefix; i < m - suffix; i += 1) ops.push({ type: 'removed', left: left[i] });
+    for (let j = prefix; j < n - suffix; j += 1) ops.push({ type: 'added', right: right[j] });
+    for (let k = 0; k < suffix; k += 1) {
+      ops.push({ type: 'same', left: left[m - suffix + k], right: right[n - suffix + k] });
+    }
+    return ops;
+  }
+
+  const dp = Array.from({ length: m + 1 }, () => new Uint16Array(n + 1));
+  for (let i = m - 1; i >= 0; i -= 1) {
+    for (let j = n - 1; j >= 0; j -= 1) {
+      dp[i][j] = left[i] === right[j]
+        ? dp[i + 1][j + 1] + 1
+        : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+
+  const ops = [];
+  let i = 0;
+  let j = 0;
+  while (i < m && j < n) {
+    if (left[i] === right[j]) {
+      ops.push({ type: 'same', left: left[i], right: right[j] });
+      i += 1;
+      j += 1;
+    } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+      ops.push({ type: 'removed', left: left[i] });
+      i += 1;
+    } else {
+      ops.push({ type: 'added', right: right[j] });
+      j += 1;
+    }
+  }
+  while (i < m) {
+    ops.push({ type: 'removed', left: left[i] });
+    i += 1;
+  }
+  while (j < n) {
+    ops.push({ type: 'added', right: right[j] });
+    j += 1;
+  }
+  return ops;
+}
+
+function diffLineWords(lineA, lineB) {
+  const tokensA = lineA.split(/(\s+)/);
+  const tokensB = lineB.split(/(\s+)/);
+  const ops = lcsOps(tokensA, tokensB);
+  const leftTokens = [];
+  const rightTokens = [];
+
+  for (const op of ops) {
+    if (op.type === 'same') {
+      leftTokens.push({ text: op.left, changed: false });
+      rightTokens.push({ text: op.right, changed: false });
+    } else if (op.type === 'removed') {
+      leftTokens.push({ text: op.left, changed: true });
+    } else {
+      rightTokens.push({ text: op.right, changed: true });
+    }
+  }
+
+  return { leftTokens, rightTokens };
+}
+
+export function computeSplitDiff(textA = '', textB = '') {
+  const linesA = textA ? textA.replace(/\r\n?/g, '\n').split('\n') : [];
+  const linesB = textB ? textB.replace(/\r\n?/g, '\n').split('\n') : [];
+  const ops = lcsOps(linesA, linesB);
+
+  const rows = [];
+  let leftNum = 1;
+  let rightNum = 1;
+  let sameCount = 0;
+  let diffCount = 0;
+
+  let index = 0;
+  while (index < ops.length) {
+    if (ops[index].type === 'same') {
+      sameCount += 1;
+      rows.push({
+        type: 'same',
+        leftNumber: leftNum,
+        rightNumber: rightNum,
+        leftText: ops[index].left,
+        rightText: ops[index].right,
+        leftTokens: null,
+        rightTokens: null,
+      });
+      leftNum += 1;
+      rightNum += 1;
+      index += 1;
+      continue;
+    }
+
+    const removed = [];
+    const added = [];
+    while (index < ops.length && ops[index].type !== 'same') {
+      if (ops[index].type === 'removed') removed.push(ops[index].left);
+      else added.push(ops[index].right);
+      index += 1;
+    }
+
+    const maxLen = Math.max(removed.length, added.length);
+    for (let k = 0; k < maxLen; k += 1) {
+      const hasLeft = k < removed.length;
+      const hasRight = k < added.length;
+      diffCount += 1;
+
+      if (hasLeft && hasRight) {
+        const { leftTokens, rightTokens } = diffLineWords(removed[k], added[k]);
+        rows.push({
+          type: 'changed',
+          leftNumber: leftNum,
+          rightNumber: rightNum,
+          leftText: removed[k],
+          rightText: added[k],
+          leftTokens,
+          rightTokens,
+        });
+        leftNum += 1;
+        rightNum += 1;
+      } else if (hasLeft) {
+        rows.push({
+          type: 'removed',
+          leftNumber: leftNum,
+          rightNumber: null,
+          leftText: removed[k],
+          rightText: '',
+          leftTokens: null,
+          rightTokens: null,
+        });
+        leftNum += 1;
+      } else {
+        rows.push({
+          type: 'added',
+          leftNumber: null,
+          rightNumber: rightNum,
+          leftText: '',
+          rightText: added[k],
+          leftTokens: null,
+          rightTokens: null,
+        });
+        rightNum += 1;
+      }
+    }
+  }
+
+  return { rows, sameCount, diffCount };
 }
