@@ -187,8 +187,8 @@ export default function CompareMessage({
           </div>
         )}
       </div>
-
-      <div className="compare-grid">
+      {view === 'side-by-side' ? (
+        <div className="compare-grid">
           {comparison.branches.map((branch, index) => (
             <CompareBranchCard
               key={`${branch.model}-${index}`}
@@ -202,6 +202,70 @@ export default function CompareMessage({
             />
           ))}
         </div>
+      ) : (
+        <div className="compare-diff-view">
+          <div className="compare-diff-summary">
+            <div className="compare-unique-terms">
+              <div>
+                <span className="compare-tag tag-a">Only in A</span>
+                {metrics.uniqueTermsA.length > 0 ? (
+                  metrics.uniqueTermsA.map((term) => <code key={term}>{term}</code>)
+                ) : (
+                  <small>No unique terms</small>
+                )}
+              </div>
+              <div>
+                <span className="compare-tag tag-b">Only in B</span>
+                {metrics.uniqueTermsB.length > 0 ? (
+                  metrics.uniqueTermsB.map((term) => <code key={term}>{term}</code>)
+                ) : (
+                  <small>No unique terms</small>
+                )}
+              </div>
+            </div>
+
+            <label className="compare-diff-filter">
+              <input
+                type="checkbox"
+                checked={onlyDiffs}
+                onChange={(event) => setOnlyDiffs(event.target.checked)}
+              />
+              <span>Differences only ({diff?.diffCount ?? 0} {diff?.diffCount === 1 ? 'line' : 'lines'})</span>
+            </label>
+          </div>
+
+          {diff?.diffCount === 0 ? (
+            <p className="compare-diff-identical">Both models produced identical text.</p>
+          ) : (
+            <div className="compare-diff-table" role="region" aria-label="Line-by-line comparison">
+              <div className="compare-diff-header">
+                <div><span className="compare-tag tag-a">A</span> {branchA.model}</div>
+                <div><span className="compare-tag tag-b">B</span> {branchB.model}</div>
+              </div>
+              {visibleRows.length === 0 ? (
+                <p className="compare-diff-identical">No differing lines to display.</p>
+              ) : (
+                visibleRows.map((row, idx) => (
+                  <div key={idx} className={`compare-diff-row type-${row.type}`}>
+                    <div className={`compare-diff-cell left ${row.type === 'removed' || row.type === 'changed' ? 'is-removed' : ''}`}>
+                      <span className="diff-ln">{row.leftNumber ?? ''}</span>
+                      <span className="diff-code">
+                        {row.leftTokens ? renderTokens(row.leftTokens, 'diff-word-del') : (row.leftText || ' ')}
+                      </span>
+                    </div>
+                    <div className={`compare-diff-cell right ${row.type === 'added' || row.type === 'changed' ? 'is-added' : ''}`}>
+                      <span className="diff-ln">{row.rightNumber ?? ''}</span>
+                      <span className="diff-code">
+                        {row.rightTokens ? renderTokens(row.rightTokens, 'diff-word-add') : (row.rightText || ' ')}
+                      </span>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }
