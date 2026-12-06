@@ -1,50 +1,7 @@
-import { useMemo, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import {
-  FiAlertTriangle,
-  FiBookOpen,
-  FiCheck,
-  FiCopy,
-  FiEdit2,
-  FiFileText,
-  FiRefreshCw,
-  FiUser,
-} from 'react-icons/fi';
-import { resolveMessageCitations, summarizeDocument } from '../documentParser.js';
-
-function CopyButton({ text, label = 'Copy' }) {
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      /* clipboard not available */
-    }
-  };
-  return (
-    <button className="copy-btn" onClick={copy} aria-label={label}>
-      {copied ? <FiCheck /> : <FiCopy />}
-      <span>{copied ? 'Copied' : label}</span>
-    </button>
-  );
-}
-
-function CodeBlock({ children, ...props }) {
-  const code = children?.props?.children;
-  const language = /language-(\w+)/.exec(children?.props?.className || '')?.[1];
-  return (
-    <div className="code-block">
-      <div className="code-head">
-        <span>{language || 'code'}</span>
-        <CopyButton text={String(code ?? '').replace(/\n$/, '')} />
-      </div>
-      <pre {...props}>{children}</pre>
-    </div>
-  );
-}
+import { useState } from 'react';
+import { FiAlertTriangle, FiEdit2, FiFileText, FiRefreshCw, FiUser } from 'react-icons/fi';
+import { summarizeDocument } from '../documentParser.js';
+import { CopyButton, MarkdownReply, useResolvedCitations } from './MarkdownContent.jsx';
 
 function formatTime(ts) {
   return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -62,45 +19,11 @@ export default function Message({
   const isUser = message.role === 'user';
   const [edit, setEdit] = useState(null);
 
-  const { displayContent, copyContent, citations, inferredOnly } = useMemo(() => {
-    if (isUser) {
-      return {
-        displayContent: message.content,
-        copyContent: message.content,
-        citations: [],
-        inferredOnly: false,
-      };
-    }
-    return resolveMessageCitations(message.content, contextDocuments, { pending: message.pending });
-  }, [isUser, message.content, message.pending, contextDocuments]);
-
-  const citationByKey = useMemo(
-    () => new Map(citations.map((citation) => [citation.key, citation])),
-    [citations],
+  const { displayContent, copyContent, citations, inferredOnly } = useResolvedCitations(
+    isUser ? '' : message.content,
+    contextDocuments,
+    message.pending,
   );
-
-  const markdownComponents = useMemo(() => ({
-    pre: CodeBlock,
-    a: ({ href, children, ...props }) => {
-      if (href?.startsWith('#cite-')) {
-        const key = href.slice('#cite-'.length);
-        const citation = citationByKey.get(key);
-        if (citation) {
-          return (
-            <button
-              type="button"
-              className="citation-pill"
-              title={`${citation.documentName} · ${citation.label} — View supporting passage`}
-              onClick={() => onInspectDocument?.(contextDocuments, citation.docIndex, citation.ref)}
-            >
-              {children}
-            </button>
-          );
-        }
-      }
-      return <a href={href} {...props} target="_blank" rel="noreferrer">{children}</a>;
-    },
-  }), [citationByKey, contextDocuments, onInspectDocument]);
 
   const submitEdit = (event) => {
     event.preventDefault();
@@ -143,12 +66,14 @@ export default function Message({
               <i />
             </span>
           ) : (
-            <div className="markdown">
-              <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
-                {displayContent}
-              </ReactMarkdown>
-              {message.pending && <span className="cursor" />}
-            </div>
+            <MarkdownReply
+              displayContent={displayContent}
+              citations={citations}
+              inferredOnly={inferredOnly}
+              pending={message.pending}
+              contextDocuments={contextDocuments}
+              onInspectDocument={onInspectDocument}
+            />
           )}
 
           {isUser && message.documents?.length > 0 && (
@@ -168,45 +93,6 @@ export default function Message({
                 </li>
               ))}
             </ul>
-          )}
-
-          {!isUser && citations.length > 0 && edit === null && (
-            <section
-              className="sources-panel"
-              aria-label={inferredOnly ? 'Related document sections' : 'Supporting pages and sections'}
-            >
-              <div className="sources-heading">
-                <FiBookOpen aria-hidden="true" />
-                <span>{inferredOnly ? 'Related document sections' : 'Supporting pages & sections'}</span>
-                <span className="sources-count">{citations.length}</span>
-              </div>
-              <div className="sources-grid">
-                {citations.map((citation) => (
-                  <button
-                    key={citation.key}
-                    type="button"
-                    className="source-card"
-                    onClick={() => onInspectDocument?.(contextDocuments, citation.docIndex, citation.ref)}
-                  >
-                    <div className="source-card-head">
-                      <span className="source-doc-name">
-                        <FiFileText aria-hidden="true" />
-                        <span>{citation.documentName}</span>
-                      </span>
-                      <span className="source-badge">{citation.label}</span>
-                    </div>
-                    {citation.title && !citation.label.includes(citation.title) && (
-                      <div className="source-section-title">{citation.title}</div>
-                    )}
-                    {citation.startLine != null && citation.endLine != null &&
-                      !citation.label.includes('Lines') && !citation.label.includes('Line ') && (
-                      <div className="source-lines">Lines {citation.startLine}–{citation.endLine}</div>
-                    )}
-                    {citation.excerpt && <p className="source-excerpt">{citation.excerpt}</p>}
-                  </button>
-                ))}
-              </div>
-            </section>
           )}
 
           {message.error && (
