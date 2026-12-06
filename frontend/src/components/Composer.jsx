@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { FiArrowUp, FiColumns, FiFileText, FiPaperclip, FiSquare, FiX } from 'react-icons/fi';
 import { extractDocument, summarizeDocument } from '../documentParser.js';
+import CompareBar from './CompareBar.jsx';
 
 const MAX_LENGTH = 4000;
 
@@ -23,6 +24,11 @@ export default function Composer({
   onInspectDocument,
   compareMode = false,
   onToggleCompare,
+  availableModels = [],
+  compareModels = ['', ''],
+  onChangeCompareModels,
+  compareTemps = [0.2, 0.8],
+  onChangeCompareTemps,
 }) {
   const fileInput = useRef(null);
   const [readingFiles, setReadingFiles] = useState(false);
@@ -113,6 +119,18 @@ export default function Composer({
         onDragLeave={onDragLeave}
         onDrop={onDrop}
       >
+        {compareMode && (
+          <CompareBar
+            models={availableModels}
+            selectedModels={compareModels}
+            onChangeModels={onChangeCompareModels}
+            compareTemps={compareTemps}
+            onChangeTemps={onChangeCompareTemps}
+            disabled={streaming}
+            onClose={() => onToggleCompare?.(false)}
+          />
+        )}
+
         {(visibleDocuments.length > 0 || readingFiles) && (
           <div className="attachment-list" aria-label="Attached documents">
             {visibleDocuments.map((file, index) => (
@@ -170,9 +188,11 @@ export default function Composer({
           value={text}
           maxLength={MAX_LENGTH}
           placeholder={
-            visibleDocuments.length > 0
-              ? 'Ask a question about your attached documents…'
-              : 'Message Nova or drop a PDF / text file…'
+            compareMode
+              ? 'Send one prompt to compare both models side by side…'
+              : visibleDocuments.length > 0
+                ? 'Ask a question about your attached documents…'
+                : 'Message Nova or drop a PDF / text file…'
           }
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onKeyDown}
