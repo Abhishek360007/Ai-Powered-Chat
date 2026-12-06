@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { FiArrowUp, FiFileText, FiPaperclip, FiSquare, FiX } from 'react-icons/fi';
+import { FiArrowUp, FiColumns, FiFileText, FiPaperclip, FiSquare, FiX } from 'react-icons/fi';
 import { extractDocument, summarizeDocument } from '../documentParser.js';
 
 const MAX_LENGTH = 4000;
@@ -21,6 +21,8 @@ export default function Composer({
   setAttachments,
   contextDocuments = [],
   onInspectDocument,
+  compareMode = false,
+  onToggleCompare,
 }) {
   const fileInput = useRef(null);
   const [readingFiles, setReadingFiles] = useState(false);
@@ -186,6 +188,16 @@ export default function Composer({
             title="Attach TXT, Markdown, or PDF files"
           >
             <FiPaperclip /><span>Attach PDF / text</span>
+          </button>
+          <button
+            type="button"
+            className={`attach-btn compare-toggle-btn${compareMode ? ' active' : ''}`}
+            disabled={streaming}
+            aria-pressed={compareMode}
+            onClick={() => onToggleCompare?.(!compareMode)}
+            title="Send one prompt to two models and compare answers side by side"
+          >
+            <FiColumns /><span>Compare</span>
           </button>
           <input
             ref={fileInput}
