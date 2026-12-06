@@ -198,11 +198,13 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
     const conversationId = active.id;
     const replyId = crypto.randomUUID();
     const oldPrompt = active.messages[promptIndex];
+    const oldReply = active.messages[promptIndex + 1];
     const previousDocuments = active.messages.slice(0, promptIndex).reverse()
       .find((message) => message.role === 'user' && message.documents?.length)?.documents ?? [];
     const documents = attachedDocuments?.length
       ? attachedDocuments
       : oldPrompt?.documents?.length ? oldPrompt.documents : previousDocuments;
+    const serializedDocs = serializeDocumentsForApi(documents);
     const history = active.messages.slice(0, promptIndex)
       .filter((m) => m.content?.trim() && !m.error && !m.pending && !m.stopped)
       .slice(-20)
@@ -211,11 +213,116 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
       ...settings,
       model: catalog?.models.includes(settings.model) ? settings.model : null,
     };
+    const isRegen = promptIndex < active.messages.length;
+    const useComparison = compareMode || (isRegen && Boolean(oldReply?.comparison));
     const controller = new AbortController();
     abortRef.current = controller;
     setStreaming(true);
-    setStreamAnnouncement('Nova is responding.');
+    setStreamAnnouncement(useComparison ? 'Comparing two models.' : 'Nova is responding.');
     streamTextBuffer.current = '';
+
+    if (useComparison) {
+      const modelsPair = !compareMode && oldReply?.comparison?.models?.length === 2
+        ? oldReply.comparison.models
+        : resolvedCompareModels;
+      const sameModel = modelsPair[0] && modelsPair[0] === modelsPair[1];
+      const initialBranches = modelsPair.map((model, idx) => ({
+        model: model || catalog?.defaultModel || 'Default model',
+        temperatureOverride: sameModel ? compareTemps[idx] : null,
+        content: '',
+        pending: true,
+        error: null,
+        stopped: false,
+        durationMs: null,
+      }));
+
+      updateMessages(conversationId, (messages) => [
+        ...messages.slice(0, promptIndex),
+        { id: oldPrompt?.id ?? crypto.randomUUID(), role: 'user', content: text,
+          documents, createdAt: oldPrompt?.createdAt ?? Date.now() },
+        {
+          id: replyId,
+          role: 'assistant',
+          content: '',
+          createdAt: Date.now(),
+          pending: true,
+          comparison: {
+            models: modelsPair,
+            preferredIndex: 0,
+            branches: initialBranches,
+          },
+        },
+      ]);
+
+      const patchBranch = (branchIndex, patch) => {
+        updateMessages(conversationId, (messages) =>
+          messages.map((m) => {
+            if (m.id !== replyId || !m.comparison) return m;
+            const branches = m.comparison.branches.map((branch, idx) =>
+              idx === branchIndex ? { ...branch, ...patch(branch) } : branch,
+            );
+            const preferred = branches[m.comparison.preferredIndex];
+            const fallback = branches.find((b) => b.content?.trim());
+            return {
+              ...m,
+              content: preferred?.content?.trim() ? preferred.content : (fallback?.content ?? ''),
+              comparison: { ...m.comparison, branches },
+            };
+          }),
+        );
+      };
+
+      const runBranch = async (branchIndex, model, tempOverride) => {
+        const startedAt = performance.now();
+        try {
+          await streamChat({
+            message: text,
+            conversationId: `${conversationId}:cmp:${branchIndex}`,
+            history,
+            settings: {
+              ...requestSettings,
+              model: catalog?.models.includes(model) ? model : null,
+              ...(tempOverride != null ? { temperature: tempOverride } : {}),
+            },
+            documents: serializedDocs,
+            signal: controller.signal,
+            onToken: (token) => {
+              patchBranch(branchIndex, (branch) => ({ content: branch.content + token }));
+            },
+          });
+          patchBranch(branchIndex, () => ({
+            pending: false,
+            durationMs: Math.round(performance.now() - startedAt),
+          }));
+        } catch (err) {
+          const durationMs = Math.round(performance.now() - startedAt);
+          if (err.name === 'AbortError') {
+            patchBranch(branchIndex, () => ({ pending: false, stopped: true, durationMs }));
+          } else {
+            patchBranch(branchIndex, () => ({
+              pending: false,
+              error: err.message || 'Something went wrong.',
+              durationMs,
+            }));
+          }
+        }
+      };
+
+      try {
+        await Promise.allSettled([
+          runBranch(0, modelsPair[0], sameModel ? compareTemps[0] : null),
+          runBranch(1, modelsPair[1], sameModel ? compareTemps[1] : null),
+        ]);
+        updateMessages(conversationId, (messages) =>
+          messages.map((m) => (m.id === replyId ? { ...m, pending: false } : m)),
+        );
+        setStreamAnnouncement('Both model responses finished.');
+      } finally {
+        abortRef.current = null;
+        setStreaming(false);
+      }
+      return;
+    }
 
     updateMessages(conversationId, (messages) => [
       ...messages.slice(0, promptIndex),
@@ -235,7 +342,7 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
         conversationId,
         history,
         settings: requestSettings,
-        documents: serializeDocumentsForApi(documents),
+        documents: serializedDocs,
         signal: controller.signal,
         onToken: (token) => {
           patchReply((m) => ({ content: m.content + token }));
