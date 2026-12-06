@@ -43,3 +43,39 @@ function topUniqueTerms(source, other, limit = 5) {
     .slice(0, limit)
     .map(([term]) => source.display.get(term));
 }
+
+export function computeComparisonMetrics(textA = '', textB = '', durationMsA = null, durationMsB = null) {
+  const wordsA = countWords(textA);
+  const wordsB = countWords(textB);
+  const linesA = textA.trim() ? textA.replace(/\r\n?/g, '\n').split('\n').length : 0;
+  const linesB = textB.trim() ? textB.replace(/\r\n?/g, '\n').split('\n').length : 0;
+
+  const termsA = collectTermFrequency(textA);
+  const termsB = collectTermFrequency(textB);
+  let similarityPct = 0;
+
+  if (textA.trim() && textA.trim() === textB.trim()) {
+    similarityPct = 100;
+  } else if (termsA.counts.size > 0 || termsB.counts.size > 0) {
+    let intersection = 0;
+    for (const term of termsA.counts.keys()) {
+      if (termsB.counts.has(term)) intersection += 1;
+    }
+    const union = new Set([...termsA.counts.keys(), ...termsB.counts.keys()]).size;
+    similarityPct = union > 0 ? Math.round((intersection / union) * 100) : 0;
+  }
+
+  return {
+    wordsA,
+    wordsB,
+    linesA,
+    linesB,
+    charsA: textA.length,
+    charsB: textB.length,
+    durationMsA,
+    durationMsB,
+    similarityPct,
+    uniqueTermsA: topUniqueTerms(termsA, termsB),
+    uniqueTermsB: topUniqueTerms(termsB, termsA),
+  };
+}
