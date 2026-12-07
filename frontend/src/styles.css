@@ -1,4 +1,4 @@
-﻿:root {
+:root {
   --page: #f9f7f2;
   --sidebar: #efebe2;
   --surface: #fffdf8;
@@ -1807,6 +1807,121 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex="0"
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+.shared-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--page);
+}
+
+.shared-header {
+  justify-content: space-between;
+}
+
+.shared-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.shared-brand strong {
+  font: 600 18px/1 var(--serif);
+}
+
+.shared-readonly-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--wash);
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.shared-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 33px;
+  font-size: 12px;
+}
+
+.shared-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.shared-title-bar {
+  width: min(calc(100% - 48px), var(--chat-width));
+  margin: 22px auto 0;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.shared-title-bar h1 {
+  margin: 0 0 8px;
+  font: 400 28px/1.15 var(--serif);
+}
+
+.shared-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.shared-meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.shared-meta-chip.is-privacy {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--border));
+  background: var(--accent-wash);
+  color: var(--accent);
+}
+
+.shared-unavailable {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  padding: 24px;
+}
+
+.shared-unavailable-card {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: 440px;
+  padding: 28px 24px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: center;
+}
+
+.shared-unavailable-card h1 {
+  margin: 4px 0 0;
+  font: 400 28px/1.15 var(--serif);
+}
+
+.shared-unavailable-card p {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 14px;
 }
 
 @keyframes arrive {
