@@ -6,6 +6,7 @@ export default function MessageList({
   onEdit,
   onRegenerate,
   disabled,
+  readOnly = false,
   onInspectDocument,
   onPreferBranch,
   onSaveAiSummary,
@@ -44,15 +45,16 @@ export default function MessageList({
               message={m}
               promptText={promptText}
               disabled={disabled}
+              readOnly={readOnly}
               contextDocuments={activeDocuments}
               onInspectDocument={onInspectDocument}
               onPreferBranch={(branchIndex) => onPreferBranch?.(m.id, branchIndex)}
               onSaveAiSummary={(summary) => onSaveAiSummary?.(m.id, summary)}
               settings={settings}
               catalog={catalog}
-              onEdit={(text) => onEdit(index, text)}
-              onRegenerate={() => onRegenerate(index)}
-              canRegenerate={!m.pending && messages[index - 1]?.role === 'user'}
+              onEdit={(text) => onEdit?.(index, text)}
+              onRegenerate={() => onRegenerate?.(index)}
+              canRegenerate={!readOnly && !m.pending && messages[index - 1]?.role === 'user'}
             />
           );
         })}
