@@ -171,6 +171,56 @@ export default function ShareDialog({ conversation, onSaveShare, onClose }) {
           <FiX />
         </button>
       </div>
+
+      {activeShare?.token && (
+        <section className="share-active-box" aria-label="Active share link">
+          <div className="share-active-head">
+            <span className="share-status-badge">
+              <FiLock aria-hidden="true" />
+              <span>Read-only link active</span>
+            </span>
+            <small>
+              {activeShare.includedCount ?? includedCount} {(activeShare.includedCount ?? includedCount) === 1 ? 'message' : 'messages'}
+              {activeShare.redactSecrets ? ' Â· Secrets masked' : ''}
+            </small>
+          </div>
+          <div className="share-link-row">
+            <input
+              type="text"
+              readOnly
+              value={url}
+              aria-label="Shareable read-only URL"
+              onFocus={(event) => event.target.select()}
+            />
+            <button type="button" className="new-chat share-copy-btn" onClick={copyLink}>
+              {copied ? <FiCheck aria-hidden="true" /> : <FiCopy aria-hidden="true" />}
+              <span>{copied ? 'Copied' : 'Copy link'}</span>
+            </button>
+            <a
+              className="copy-btn share-open-link"
+              href={url}
+              target="_blank"
+              rel="noreferrer"
+              title="Open read-only view in a new tab"
+            >
+              <FiExternalLink aria-hidden="true" />
+              <span>Preview</span>
+            </a>
+          </div>
+          <div className="share-revoke-row">
+            <span>Need to cut off access? Revoking immediately wipes the shared snapshot.</span>
+            <button
+              type="button"
+              className="share-revoke-btn"
+              disabled={busy}
+              onClick={handleRevoke}
+            >
+              <FiSlash aria-hidden="true" />
+              <span>Revoke link</span>
+            </button>
+          </div>
+        </section>
+      )}
     </dialog>
   );
 }
