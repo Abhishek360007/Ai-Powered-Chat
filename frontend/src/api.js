@@ -86,3 +86,55 @@ export async function clearConversation(conversationId) {
     /* best effort: the server forgets idle conversations on restart anyway */
   }
 }
+
+async function parseErrorMessage(response, fallback) {
+  const detail = await response.json().catch(() => null);
+  const error = new Error(detail?.message || fallback);
+  error.status = response.status;
+  return error;
+}
+
+export async function createShareLink(payload) {
+  const response = await fetch(`${API_BASE}/api/shares`, {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) throw await parseErrorMessage(response, 'Could not create share link.');
+  return response.json();
+}
+
+export async function fetchSharedChat(token, signal) {
+  const response = await fetch(`${API_BASE}/api/shares/${encodeURIComponent(token)}`, {
+    signal,
+    cache: 'no-store',
+  });
+  if (!response.ok) throw await parseErrorMessage(response, 'Could not load shared conversation.');
+  return response.json();
+}
+
+export async function updateShareLink(token, manageToken, payload) {
+  const response = await fetch(`${API_BASE}/api/shares/${encodeURIComponent(token)}`, {
+    method: 'PUT',
+    credentials: 'same-origin',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(manageToken ? { 'X-Nova-Share-Secret': manageToken } : {}),
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) throw await parseErrorMessage(response, 'Could not update share link.');
+  return response.json();
+}
+
+export async function revokeShareLink(token, manageToken) {
+  const response = await fetch(`${API_BASE}/api/shares/${encodeURIComponent(token)}`, {
+    method: 'DELETE',
+    credentials: 'same-origin',
+    headers: manageToken ? { 'X-Nova-Share-Secret': manageToken } : {},
+  });
+  if (!response.ok && response.status !== 404 && response.status !== 410) {
+    throw await parseErrorMessage(response, 'Could not revoke share link.');
+  }
+}
