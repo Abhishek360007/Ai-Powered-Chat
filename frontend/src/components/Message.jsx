@@ -14,6 +14,7 @@ export default function Message({
   onEdit,
   onRegenerate,
   disabled,
+  readOnly = false,
   canRegenerate,
   contextDocuments = [],
   onInspectDocument,
@@ -77,6 +78,7 @@ export default function Message({
               settings={settings}
               catalog={catalog}
               disabled={disabled}
+              readOnly={readOnly}
             />
           ) : message.pending && !message.content ? (
             <span className="typing" aria-label="Nova is typing">
@@ -125,7 +127,7 @@ export default function Message({
         <div className="meta">
           <span>{formatTime(message.createdAt)}</span>
           {!isUser && !isComparison && !message.pending && message.content && <CopyButton text={copyContent} />}
-          {isUser && edit === null && (
+          {isUser && !readOnly && edit === null && (
             <button className="copy-btn" disabled={disabled} onClick={() => setEdit(message.content)}>
               <FiEdit2 /><span>Edit</span>
             </button>
