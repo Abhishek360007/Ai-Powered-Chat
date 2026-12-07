@@ -34,6 +34,7 @@ function CompareBranchCard({
   contextDocuments,
   onInspectDocument,
   disabled,
+  readOnly,
 }) {
   const label = index === 0 ? 'A' : 'B';
   const { displayContent, copyContent, citations, inferredOnly } = useResolvedCitations(
@@ -67,16 +68,18 @@ function CompareBranchCard({
           {!branch.pending && branch.content && (
             <>
               <CopyButton text={copyContent} />
-              <button
-                type="button"
-                className={`compare-prefer-btn${isPreferred ? ' active' : ''}`}
-                disabled={disabled}
-                onClick={onPrefer}
-                title="Use this answer as conversation context for follow-up questions"
-              >
-                {isPreferred && <FiCheck aria-hidden="true" />}
-                <span>{isPreferred ? 'Primary' : 'Use answer'}</span>
-              </button>
+              {!readOnly && (
+                <button
+                  type="button"
+                  className={`compare-prefer-btn${isPreferred ? ' active' : ''}`}
+                  disabled={disabled}
+                  onClick={onPrefer}
+                  title="Use this answer as conversation context for follow-up questions"
+                >
+                  {isPreferred && <FiCheck aria-hidden="true" />}
+                  <span>{isPreferred ? 'Primary' : 'Use answer'}</span>
+                </button>
+              )}
             </>
           )}
         </div>
@@ -121,6 +124,7 @@ export default function CompareMessage({
   settings,
   catalog,
   disabled,
+  readOnly = false,
 }) {
   const { comparison } = message;
   const [branchA, branchB] = comparison.branches;
@@ -235,15 +239,17 @@ ${branchB.content.slice(0, 6000)}`;
             <span className="compare-metric-pill">
               B: {metrics.wordsB}w{formatDuration(metrics.durationMsB) ? ` · ${formatDuration(metrics.durationMsB)}` : ''}
             </span>
-            <button
-              type="button"
-              className="compare-explain-btn"
-              disabled={summarizing}
-              onClick={explainDifferences}
-            >
-              {comparison.aiSummary ? <FiRefreshCw aria-hidden="true" /> : <FiZap aria-hidden="true" />}
-              <span>{summarizing ? 'Analyzing…' : comparison.aiSummary ? 'Re-analyze diffs' : 'Explain differences'}</span>
-            </button>
+            {!readOnly && (
+              <button
+                type="button"
+                className="compare-explain-btn"
+                disabled={summarizing}
+                onClick={explainDifferences}
+              >
+                {comparison.aiSummary ? <FiRefreshCw aria-hidden="true" /> : <FiZap aria-hidden="true" />}
+                <span>{summarizing ? 'Analyzing…' : comparison.aiSummary ? 'Re-analyze diffs' : 'Explain differences'}</span>
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -260,6 +266,7 @@ ${branchB.content.slice(0, 6000)}`;
               contextDocuments={contextDocuments}
               onInspectDocument={onInspectDocument}
               disabled={disabled || branch.pending}
+              readOnly={readOnly}
             />
           ))}
         </div>
