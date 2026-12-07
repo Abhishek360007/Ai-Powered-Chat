@@ -1,7 +1,7 @@
 import { useRef } from 'react';
-import { FiDownload, FiFileText, FiFolder, FiMoreHorizontal } from 'react-icons/fi';
+import { FiDownload, FiFileText, FiFolder, FiMoreHorizontal, FiShare2 } from 'react-icons/fi';
 
-export default function WorkspaceTools({ onExport, onImport, canExport }) {
+export default function WorkspaceTools({ onExport, onImport, onShare, canExport, canShare }) {
   const menu = useRef(null);
   const fileInput = useRef(null);
 
@@ -16,6 +16,10 @@ export default function WorkspaceTools({ onExport, onImport, canExport }) {
       <FiMoreHorizontal />
     </button>
     <div id="chat-tools" ref={menu} popover="auto" className="workspace-tools">
+      <button disabled={!canShare} onClick={() => {
+        menu.current.hidePopover();
+        onShare?.();
+      }}><FiShare2 /> Share &amp; privacy</button>
       <button onClick={() => {
         menu.current.hidePopover();
         fileInput.current.click();
