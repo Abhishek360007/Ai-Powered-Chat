@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { FiArrowUpRight, FiBookOpen, FiColumns, FiList, FiMenu, FiMoon, FiPenTool, FiSliders, FiSun, FiUser, FiX } from 'react-icons/fi';
+import { FiArrowUpRight, FiBookOpen, FiColumns, FiList, FiLock, FiMenu, FiMoon, FiPenTool, FiShare2, FiSliders, FiSun, FiUser, FiX } from 'react-icons/fi';
 import Sidebar from './components/Sidebar.jsx';
 import MessageList from './components/MessageList.jsx';
 import Composer from './components/Composer.jsx';
@@ -8,10 +8,11 @@ import WorkspaceTools from './components/WorkspaceTools.jsx';
 import ResponseSettings, { DEFAULT_SETTINGS } from './components/ResponseSettings.jsx';
 import StudyMode from './components/StudyMode.jsx';
 import DocumentViewerDialog from './components/DocumentViewerDialog.jsx';
+import ShareDialog from './components/ShareDialog.jsx';
 import SharedChatView from './components/SharedChatView.jsx';
 import { isSavedConversation, loadLocalConversations, useConversations } from './useConversations.js';
 import { useHistorySync } from './useHistorySync.js';
-import { accountRequest, fetchModelSettings, streamChat, clearConversation } from './api.js';
+import { accountRequest, fetchModelSettings, streamChat, clearConversation, revokeShareLink } from './api.js';
 import { downloadConversation, parseConversationImport } from './conversationExport.js';
 import { serializeDocumentsForApi } from './documentParser.js';
 
@@ -137,6 +138,7 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
     rename,
     togglePinned,
     setArchived,
+    setShare,
     restoreConversation,
     replaceConversations,
     copyLocalConversations,
@@ -152,6 +154,7 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
   const [settings, setSettings] = useState(initialResponseSettings);
   const [showSettings, setShowSettings] = useState(false);
   const [showStudyMode, setShowStudyMode] = useState(false);
+  const [showShare, setShowShare] = useState(false);
   const [viewerState, setViewerState] = useState(null);
   const [compareMode, setCompareMode] = useState(false);
   const [compareModels, setCompareModels] = useState(['', '']);
@@ -434,7 +437,11 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
   };
 
   const deleteConversation = (id) => {
+    const target = conversations.find((item) => item.id === id);
     if (streaming && id === active.id) stop();
+    if (target?.share?.token) {
+      void revokeShareLink(target.share.token, target.share.manageToken).catch(() => {});
+    }
     if (!account) clearConversation(id);
     remove(id);
   };
@@ -539,6 +546,27 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
             {empty ? <span className="chat-title">{active.title}</span> : <h1 className="chat-title">{active.title}</h1>}
           </div>
           <div className="header-tools">
+            {active.share?.token ? (
+              <button
+                type="button"
+                className="shared-header-pill"
+                onClick={() => setShowShare(true)}
+                title="Manage or revoke read-only share link"
+              >
+                <FiLock aria-hidden="true" />
+                <span>Shared</span>
+              </button>
+            ) : (
+              <button
+                className="icon-btn header-action"
+                disabled={empty || streaming}
+                onClick={() => setShowShare(true)}
+                aria-label="Share read-only link"
+                title="Share read-only link"
+              >
+                <FiShare2 />
+              </button>
+            )}
             <button
               className={`icon-btn header-action${compareMode ? ' active' : ''}`}
               onClick={() => setCompareMode((value) => !value)}
@@ -561,7 +589,8 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
               title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
               {theme === 'dark' ? <FiSun /> : <FiMoon />}
             </button>
-            <WorkspaceTools canExport={isSavedConversation(active)}
+            <WorkspaceTools canExport={isSavedConversation(active)} canShare={!empty && !streaming}
+              onShare={() => setShowShare(true)}
               onExport={(format) => downloadConversation(active, format)} onImport={importConversation} />
           </div>
         </header>
@@ -635,6 +664,11 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
         initialDocumentIndex={viewerState.documentIndex}
         initialRef={viewerState.sectionRef}
         onClose={() => setViewerState(null)}
+      />}
+      {showShare && <ShareDialog
+        conversation={active}
+        onSaveShare={(share) => setShare(active.id, share)}
+        onClose={() => setShowShare(false)}
       />}
     </div>
   );
