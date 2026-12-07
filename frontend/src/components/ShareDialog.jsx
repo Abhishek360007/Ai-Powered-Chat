@@ -221,6 +221,105 @@ export default function ShareDialog({ conversation, onSaveShare, onClose }) {
           </div>
         </section>
       )}
+
+      <section className="share-privacy-section" aria-label="Privacy and redaction controls">
+        <div className="share-section-title">
+          <FiShield aria-hidden="true" />
+          <strong>Hide sensitive content</strong>
+          {privacy.totalMatches > 0 && (
+            <span className="share-detect-pill">
+              {privacy.totalMatches} detected ({privacy.categories.join(', ')})
+            </span>
+          )}
+        </div>
+
+        <label className="share-toggle">
+          <input
+            type="checkbox"
+            checked={redactSecrets}
+            onChange={(event) => setRedactSecrets(event.target.checked)}
+          />
+          <span>
+            <strong>Mask detected secrets &amp; personal info</strong>
+            <small>Replaces API keys, bearer tokens, passwords, emails, and phone numbers with [REDACTED].</small>
+          </span>
+        </label>
+
+        {privacy.hasDocuments && (
+          <label className="share-toggle">
+            <input
+              type="checkbox"
+              checked={hideDocuments}
+              onChange={(event) => setHideDocuments(event.target.checked)}
+            />
+            <span>
+              <strong>Hide attached documents &amp; file excerpts</strong>
+              <small>Removes PDF/text attachments and their passages from the shared snapshot.</small>
+            </span>
+          </label>
+        )}
+
+        <div className="share-messages-header">
+          <span>Messages to share ({includedCount} of {eligibleMessages.length} visible)</span>
+          <div className="share-messages-actions">
+            {hiddenIds.size > 0 && (
+              <button
+                type="button"
+                className="account-link"
+                onClick={() => setHiddenIds(new Set())}
+              >
+                Show all
+              </button>
+            )}
+            <button
+              type="button"
+              className="account-link"
+              onClick={() => setShowPreview((value) => !value)}
+            >
+              {showPreview ? 'Hide preview' : 'Preview shared text'}
+            </button>
+          </div>
+        </div>
+
+        <ul className="share-message-list" aria-label="Choose messages to include or hide">
+          {eligibleMessages.map((message) => {
+            const isHidden = hiddenIds.has(message.id);
+            const matchInfo = privacy.perMessageMatches.get(message.id);
+            const textForPreview = redactSecrets
+              ? snippet(previewPayload.messages.find((m) => m.id === message.id)?.content ?? message.content)
+              : snippet(message.content);
+            return (
+              <li key={message.id} className={`share-message-item${isHidden ? ' is-hidden' : ''}`}>
+                <div className="share-message-meta">
+                  <span className="share-role">{message.role === 'user' ? 'You' : 'Nova'}</span>
+                  {matchInfo?.count > 0 && (
+                    <span className="share-sensitive-tag">
+                      {matchInfo.count} {matchInfo.categories[0]}
+                    </span>
+                  )}
+                  {message.documents?.length > 0 && (
+                    <span className="share-doc-tag">
+                      <FiFileText aria-hidden="true" /> {message.documents.length}
+                    </span>
+                  )}
+                </div>
+                <p className="share-message-snippet">
+                  {isHidden ? 'Hidden from shared link' : textForPreview}
+                </p>
+                <button
+                  type="button"
+                  className={`share-hide-btn${isHidden ? ' hidden' : ''}`}
+                  onClick={() => toggleMessageHidden(message.id)}
+                  aria-pressed={isHidden}
+                >
+                  {isHidden ? <FiEye aria-hidden="true" /> : <FiEyeOff aria-hidden="true" />}
+                  <span>{isHidden ? 'Hidden' : 'Hide'}</span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
     </dialog>
   );
 }
