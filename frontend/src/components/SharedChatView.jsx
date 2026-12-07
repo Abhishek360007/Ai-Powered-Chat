@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { FiAlertTriangle, FiArrowRight, FiEyeOff, FiLock, FiMoon, FiShield, FiSun } from 'react-icons/fi';
 import { fetchSharedChat } from '../api.js';
 import DocumentViewerDialog from './DocumentViewerDialog.jsx';
@@ -53,7 +53,7 @@ export default function SharedChatView({ token, theme, onToggleTheme, onExitShar
       {state.status === 'loading' ? (
         <main className="account-loading">
           <img src="/favicon.svg" alt="" width="44" height="44" />
-          <p role="status">Loading shared conversationâ€¦</p>
+          <p role="status">Loading shared conversation…</p>
         </main>
       ) : state.status !== 'ready' ? (
         <main className="shared-unavailable">
@@ -67,6 +67,48 @@ export default function SharedChatView({ token, theme, onToggleTheme, onExitShar
           </div>
         </main>
       ) : (
+        <main className="shared-main">
+          <div className="shared-title-bar">
+            <h1>{state.data.title}</h1>
+            <div className="shared-badges">
+              <span className="shared-meta-chip">
+                Shared {new Date(state.data.createdAt).toLocaleDateString()}
+              </span>
+              {state.data.redacted && (
+                <span className="shared-meta-chip is-privacy">
+                  <FiShield aria-hidden="true" /> Sensitive content masked
+                </span>
+              )}
+              {state.data.hiddenCount > 0 && (
+                <span className="shared-meta-chip is-privacy">
+                  <FiEyeOff aria-hidden="true" /> {state.data.hiddenCount} {state.data.hiddenCount === 1 ? 'message' : 'messages'} hidden
+                </span>
+              )}
+              {state.data.documentsHidden && (
+                <span className="shared-meta-chip is-privacy">
+                  Attachments hidden
+                </span>
+              )}
+            </div>
+          </div>
+
+          <MessageList
+            messages={state.data.messages ?? []}
+            disabled
+            readOnly
+            onInspectDocument={(documents, documentIndex = 0, sectionRef = null) =>
+              setViewerState({ documents, documentIndex, sectionRef })}
+          />
+        </main>
+      )}
+
+      {viewerState && (
+        <DocumentViewerDialog
+          documents={viewerState.documents}
+          initialDocumentIndex={viewerState.documentIndex}
+          initialRef={viewerState.sectionRef}
+          onClose={() => setViewerState(null)}
+        />
       )}
     </div>
   );
