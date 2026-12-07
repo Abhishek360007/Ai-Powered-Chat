@@ -8,6 +8,7 @@ import WorkspaceTools from './components/WorkspaceTools.jsx';
 import ResponseSettings, { DEFAULT_SETTINGS } from './components/ResponseSettings.jsx';
 import StudyMode from './components/StudyMode.jsx';
 import DocumentViewerDialog from './components/DocumentViewerDialog.jsx';
+import SharedChatView from './components/SharedChatView.jsx';
 import { isSavedConversation, loadLocalConversations, useConversations } from './useConversations.js';
 import { useHistorySync } from './useHistorySync.js';
 import { accountRequest, fetchModelSettings, streamChat, clearConversation } from './api.js';
@@ -36,6 +37,9 @@ function initialResponseSettings() {
 }
 
 export default function App() {
+  const [sharedToken, setSharedToken] = useState(
+    () => new URLSearchParams(window.location.search).get('share'),
+  );
   const [account, setAccount] = useState(undefined);
   const [accountError, setAccountError] = useState('');
   const [accountDialog, setAccountDialog] = useState(false);
@@ -45,6 +49,14 @@ export default function App() {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem('nova.theme', theme);
   }, [theme]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setSharedToken(new URLSearchParams(window.location.search).get('share'));
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   const loadAccount = async (username) => {
     setAccountError('');
@@ -57,7 +69,9 @@ export default function App() {
     }
   };
 
-  useEffect(() => { void loadAccount(); }, []);
+  useEffect(() => {
+    if (!sharedToken) void loadAccount();
+  }, [sharedToken]);
 
   const signOut = async () => {
     try {
@@ -69,6 +83,20 @@ export default function App() {
       else setAccountError(error.message);
     }
   };
+
+  if (sharedToken) {
+    return (
+      <SharedChatView
+        token={sharedToken}
+        theme={theme}
+        onToggleTheme={() => setTheme((value) => value === 'dark' ? 'light' : 'dark')}
+        onExitShare={() => {
+          window.history.replaceState({}, '', window.location.pathname);
+          setSharedToken(null);
+        }}
+      />
+    );
+  }
 
   if (account === undefined) {
     return <main className="account-loading">
