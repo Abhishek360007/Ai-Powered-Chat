@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   FiAlertTriangle,
   FiCheck,
@@ -20,7 +20,7 @@ import { analyzeConversationPrivacy, buildSharePayload, shareUrl } from '../shar
 function snippet(text, max = 96) {
   const clean = (text ?? '').replace(/\s+/g, ' ').trim();
   if (!clean) return '(empty)';
-  return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}â€¦` : clean;
+  return clean.length > max ? `${clean.slice(0, max - 1).trimEnd()}…` : clean;
 }
 
 export default function ShareDialog({ conversation, onSaveShare, onClose }) {
@@ -181,7 +181,7 @@ export default function ShareDialog({ conversation, onSaveShare, onClose }) {
             </span>
             <small>
               {activeShare.includedCount ?? includedCount} {(activeShare.includedCount ?? includedCount) === 1 ? 'message' : 'messages'}
-              {activeShare.redactSecrets ? ' Â· Secrets masked' : ''}
+              {activeShare.redactSecrets ? ' · Secrets masked' : ''}
             </small>
           </div>
           <div className="share-link-row">
@@ -319,7 +319,58 @@ export default function ShareDialog({ conversation, onSaveShare, onClose }) {
             );
           })}
         </ul>
+
+        {showPreview && (
+          <div className="share-preview-box" aria-label="Sanitized preview">
+            <div className="share-preview-head">
+              <strong>Recipient preview</strong>
+              <small>{includedCount} {includedCount === 1 ? 'message' : 'messages'}</small>
+            </div>
+            {previewPayload.messages.length === 0 ? (
+              <p className="note">All messages are hidden. Show at least one message to create a link.</p>
+            ) : (
+              previewPayload.messages.map((m) => (
+                <div key={m.id} className="share-preview-turn">
+                  <strong>{m.role === 'user' ? 'You' : 'Nova'}:</strong>
+                  <span>{m.content || '(comparison / attachment)'}</span>
+                </div>
+              ))
+            )}
+          </div>
+        )}
       </section>
+
+      {error && (
+        <p className="account-error" role="alert">
+          <FiAlertTriangle aria-hidden="true" /> {error}
+        </p>
+      )}
+      {notice && !error && <p className="share-notice" role="status">{notice}</p>}
+
+      <div className="settings-footer share-footer">
+        <button type="button" className="copy-btn" onClick={onClose}>Close</button>
+        {activeShare?.token ? (
+          <button
+            type="button"
+            className="new-chat"
+            disabled={busy || !settingsDirty || includedCount === 0}
+            onClick={handleUpdate}
+          >
+            <FiRefreshCw aria-hidden="true" />
+            <span>{busy ? 'Updating…' : 'Update shared view'}</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="new-chat"
+            disabled={busy || includedCount === 0}
+            onClick={handleCreate}
+          >
+            <FiShare2 aria-hidden="true" />
+            <span>{busy ? 'Creating…' : 'Create read-only link'}</span>
+          </button>
+        )}
+      </div>
     </dialog>
   );
 }
