@@ -98,6 +98,12 @@ export function useConversations(accountHistory) {
     );
   }, []);
 
+  const setShare = useCallback((id, share) => {
+    setConversations((list) =>
+      list.map((c) => (c.id === id ? { ...c, share } : c)),
+    );
+  }, []);
+
   const restoreConversation = useCallback((conversation) => {
     setConversations((list) => [conversation, ...list]);
     setActiveId(conversation.id);
@@ -146,6 +152,7 @@ export function useConversations(accountHistory) {
     rename,
     togglePinned,
     setArchived,
+    setShare,
     restoreConversation,
     replaceConversations,
     copyLocalConversations,
