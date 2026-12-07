@@ -1,4 +1,4 @@
-﻿package com.abhishek.aichat.controller;
+package com.abhishek.aichat.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
@@ -123,6 +123,90 @@ public class ShareController {
                         row.documentsHidden(),
                         row.createdAt()));
     }
+
+    @PutMapping("/{token}")
+    public ShareUpdated update(@PathVariable String token,
+                               @RequestHeader(value = "X-Nova-Share-Secret", required = false) String secret,
+                               @Valid @RequestBody UpdateShareRequest body,
+                               HttpServletRequest request) {
+        ShareRow existing = requireAuthorizedShare(token, secret, request);
+        if (existing.revokedAt() != null) {
+            throw new ResponseStatusException(HttpStatus.GONE, "This shared link has already been revoked.");
+        }
+        String serialized = serializePayload(body.messages());
+        jdbc.sql("""
+                UPDATE shared_chats
+                SET title = ?, payload = ?, redacted = ?, hidden_count = ?, documents_hidden = ?
+                WHERE token = ? AND revoked_at IS NULL
+                """)
+                .params(
+                        body.title().trim(),
+                        serialized,
+                        body.redacted(),
+                        body.hiddenCount(),
+                        body.documentsHidden(),
+                        token)
+                .update();
+
+        return new ShareUpdated(
+                token,
+                body.title().trim(),
+                body.redacted(),
+                body.hiddenCount(),
+                body.documentsHidden(),
+                existing.createdAt());
+    }
+
+    @DeleteMapping("/{token}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void revoke(@PathVariable String token,
+                       @RequestHeader(value = "X-Nova-Share-Secret", required = false) String secret,
+                       HttpServletRequest request) {
+        ShareRow existing = requireAuthorizedShare(token, secret, request);
+        if (existing.revokedAt() != null) {
+            return;
+        }
+        jdbc.sql("UPDATE shared_chats SET revoked_at = ?, payload = '[]' WHERE token = ?")
+                .params(Timestamp.from(Instant.now()), token)
+                .update();
+    }
+
+    private ShareRow requireAuthorizedShare(String token, String secret, HttpServletRequest request) {
+        if (!TOKEN_PATTERN.matcher(token).matches()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Shared conversation not found.");
+        }
+        var row = jdbc.sql("""
+                SELECT token, manage_token_hash, owner_username, title, payload,
+                       redacted, hidden_count, documents_hidden, created_at, revoked_at
+                FROM shared_chats WHERE token = ?
+                """)
+                .param(token)
+                .query((rs, rowNum) -> new ShareRow(
+                        rs.getString("token"),
+                        rs.getString("manage_token_hash"),
+                        rs.getString("owner_username"),
+                        rs.getString("title"),
+                        rs.getString("payload"),
+                        rs.getBoolean("redacted"),
+                        rs.getInt("hidden_count"),
+                        rs.getBoolean("documents_hidden"),
+                        rs.getTimestamp("created_at").toInstant(),
+                        rs.getTimestamp("revoked_at") == null ? null : rs.getTimestamp("revoked_at").toInstant()))
+                .optional()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Shared conversation not found."));
+
+        String sessionUser = sessionUsername(request);
+        boolean matchesUser = row.ownerUsername() != null && row.ownerUsername().equals(sessionUser);
+        boolean matchesSecret = secret != null && !secret.isBlank()
+                && constantTimeEquals(sha256Hex(secret), row.manageTokenHash());
+
+        if (!matchesSecret && !matchesUser) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Only the creator of this share link can update or revoke it.");
+        }
+        return row;
+    }
+
     private String serializePayload(List<JsonNode> messages) {
         if (messages.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
