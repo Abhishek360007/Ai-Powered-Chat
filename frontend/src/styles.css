@@ -1925,6 +1925,58 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex="0"
   font-size: 14px;
 }
 
+/* Prompt library */
+.save-prompt-btn {
+  border: 1px solid var(--border);
+  background: var(--page);
+  color: var(--text);
+}
+
+.prompt-slash-menu {
+  display: grid;
+  gap: 3px;
+  margin-bottom: 4px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--page);
+}
+
+.prompt-slash-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 6px 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.prompt-slash-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+  font-size: 13px;
+}
+
+.prompt-slash-item:hover, .prompt-slash-item.active {
+  background: var(--accent-wash);
+}
+
+.prompt-slash-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.prompt-slash-title > svg { flex-shrink: 0; color: var(--accent); font-size: 12px; }
+
 @keyframes arrive {
   from { opacity: 0; transform: translateY(5px); }
   to { opacity: 1; transform: none; }
