@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FiAlertTriangle, FiEdit2, FiFileText, FiRefreshCw, FiUser } from 'react-icons/fi';
+import { FiAlertTriangle, FiBookmark, FiEdit2, FiFileText, FiRefreshCw, FiUser } from 'react-icons/fi';
 import { summarizeDocument } from '../documentParser.js';
 import CompareMessage from './CompareMessage.jsx';
 import { CopyButton, MarkdownReply, useResolvedCitations } from './MarkdownContent.jsx';
@@ -20,6 +20,7 @@ export default function Message({
   onInspectDocument,
   onPreferBranch,
   onSaveAiSummary,
+  onSavePrompt,
   settings,
   catalog,
 }) {
@@ -128,9 +129,19 @@ export default function Message({
           <span>{formatTime(message.createdAt)}</span>
           {!isUser && !isComparison && !message.pending && message.content && <CopyButton text={copyContent} />}
           {isUser && !readOnly && edit === null && (
-            <button className="copy-btn" disabled={disabled} onClick={() => setEdit(message.content)}>
-              <FiEdit2 /><span>Edit</span>
-            </button>
+            <>
+              <button className="copy-btn" disabled={disabled} onClick={() => setEdit(message.content)}>
+                <FiEdit2 /><span>Edit</span>
+              </button>
+              <button
+                className="copy-btn"
+                disabled={disabled}
+                onClick={() => onSavePrompt?.(message.content)}
+                title="Save this prompt as a reusable template"
+              >
+                <FiBookmark /><span>Save prompt</span>
+              </button>
+            </>
           )}
           {!isUser && canRegenerate && (
             <button className="copy-btn" disabled={disabled} onClick={onRegenerate}>

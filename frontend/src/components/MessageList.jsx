@@ -10,6 +10,7 @@ export default function MessageList({
   onInspectDocument,
   onPreferBranch,
   onSaveAiSummary,
+  onSavePrompt,
   settings,
   catalog,
 }) {
@@ -50,6 +51,7 @@ export default function MessageList({
               onInspectDocument={onInspectDocument}
               onPreferBranch={(branchIndex) => onPreferBranch?.(m.id, branchIndex)}
               onSaveAiSummary={(summary) => onSaveAiSummary?.(m.id, summary)}
+              onSavePrompt={onSavePrompt}
               settings={settings}
               catalog={catalog}
               onEdit={(text) => onEdit?.(index, text)}
