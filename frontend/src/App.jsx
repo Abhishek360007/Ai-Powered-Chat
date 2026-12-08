@@ -10,7 +10,10 @@ import StudyMode from './components/StudyMode.jsx';
 import DocumentViewerDialog from './components/DocumentViewerDialog.jsx';
 import ShareDialog from './components/ShareDialog.jsx';
 import SharedChatView from './components/SharedChatView.jsx';
+import PromptLibraryDialog from './components/PromptLibraryDialog.jsx';
 import { isSavedConversation, loadLocalConversations, useConversations } from './useConversations.js';
+import { usePromptLibrary } from './usePromptLibrary.js';
+import { extractTemplateVariables } from './promptLibrary.js';
 import { useHistorySync } from './useHistorySync.js';
 import { accountRequest, fetchModelSettings, streamChat, clearConversation, revokeShareLink } from './api.js';
 import { downloadConversation, parseConversationImport } from './conversationExport.js';
@@ -155,7 +158,9 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
   const [showSettings, setShowSettings] = useState(false);
   const [showStudyMode, setShowStudyMode] = useState(false);
   const [showShare, setShowShare] = useState(false);
+  const [promptLibraryState, setPromptLibraryState] = useState(null);
   const [viewerState, setViewerState] = useState(null);
+  const promptLib = usePromptLibrary();
   const [compareMode, setCompareMode] = useState(false);
   const [compareModels, setCompareModels] = useState(['', '']);
   const [compareTemps, setCompareTemps] = useState([0.2, 0.8]);
@@ -607,6 +612,7 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
             onRegenerate={(index) => regenerate(index - 1)} disabled={streaming}
             onPreferBranch={preferBranch}
             onSaveAiSummary={saveAiSummary}
+            onSavePrompt={(content) => setPromptLibraryState({ initialDraft: { title: '', category: 'General', content } })}
             settings={settings}
             catalog={catalog}
             onInspectDocument={(documents, documentIndex = 0, sectionRef = null) =>
@@ -622,6 +628,18 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
             onChangeCompareModels={setCompareModels}
             compareTemps={compareTemps}
             onChangeCompareTemps={setCompareTemps}
+            promptTemplates={promptLib.templates}
+            onOpenPromptLibrary={() => setPromptLibraryState({})}
+            onSaveDraftPrompt={(content) => setPromptLibraryState({ initialDraft: { title: '', category: 'General', content } })}
+            onPickPromptTemplate={(template) => {
+              if (extractTemplateVariables(template.content).length > 0) {
+                setPromptLibraryState({ initialFill: template });
+              } else {
+                promptLib.recordTemplateUse(template.id);
+                setDraft(template.content);
+                requestAnimationFrame(() => composerInput.current?.focus());
+              }
+            }}
             onInspectDocument={(documents, documentIndex = 0, sectionRef = null) =>
               setViewerState({ documents, documentIndex, sectionRef })}
             contextDocuments={[...active.messages].reverse()
@@ -669,6 +687,23 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
         conversation={active}
         onSaveShare={(share) => setShare(active.id, share)}
         onClose={() => setShowShare(false)}
+      />}
+      {promptLibraryState && <PromptLibraryDialog
+        templates={promptLib.templates}
+        initialDraft={promptLibraryState.initialDraft ?? null}
+        initialFill={promptLibraryState.initialFill ?? null}
+        onUseTemplate={(template, filledText) => {
+          promptLib.recordTemplateUse(template.id);
+          setDraft(filledText);
+          setPromptLibraryState(null);
+          requestAnimationFrame(() => composerInput.current?.focus());
+        }}
+        onAddTemplate={promptLib.addTemplate}
+        onUpdateTemplate={promptLib.updateTemplate}
+        onDeleteTemplate={promptLib.deleteTemplate}
+        onTogglePin={promptLib.togglePinTemplate}
+        onRestoreStarters={promptLib.restoreStarters}
+        onClose={() => setPromptLibraryState(null)}
       />}
     </div>
   );
