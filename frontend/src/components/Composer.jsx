@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { FiArrowUp, FiColumns, FiFileText, FiPaperclip, FiSquare, FiX } from 'react-icons/fi';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { FiArrowUp, FiBookmark, FiColumns, FiFileText, FiPaperclip, FiSquare, FiStar, FiX } from 'react-icons/fi';
 import { extractDocument, summarizeDocument } from '../documentParser.js';
 import CompareBar from './CompareBar.jsx';
 
@@ -29,11 +29,17 @@ export default function Composer({
   onChangeCompareModels,
   compareTemps = [0.2, 0.8],
   onChangeCompareTemps,
+  promptTemplates = [],
+  onOpenPromptLibrary,
+  onSaveDraftPrompt,
+  onPickPromptTemplate,
 }) {
   const fileInput = useRef(null);
   const [readingFiles, setReadingFiles] = useState(false);
   const [attachmentError, setAttachmentError] = useState('');
   const [dragActive, setDragActive] = useState(false);
+  const [slashDismissed, setSlashDismissed] = useState(false);
+  const [slashIndex, setSlashIndex] = useState(0);
 
   useLayoutEffect(() => {
     const el = inputRef.current;
@@ -41,6 +47,26 @@ export default function Composer({
     el.style.height = 'auto';
     el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
   }, [inputRef, text]);
+
+  const slashQuery = !slashDismissed && text.startsWith('/') && !text.includes('\n')
+    ? text.slice(1).trim().toLowerCase()
+    : null;
+
+  const slashMatches = useMemo(() => {
+    if (slashQuery === null) return [];
+    return promptTemplates
+      .filter((item) =>
+        !slashQuery ||
+        item.title.toLowerCase().includes(slashQuery) ||
+        item.category.toLowerCase().includes(slashQuery),
+      )
+      .slice(0, 6);
+  }, [promptTemplates, slashQuery]);
+
+  useEffect(() => {
+    if (!text.startsWith('/')) setSlashDismissed(false);
+    setSlashIndex(0);
+  }, [text]);
 
   const submit = () => {
     const value = text.trim();
@@ -102,7 +128,35 @@ export default function Composer({
     }
   };
 
+  const selectSlashTemplate = (template) => {
+    setSlashDismissed(false);
+    onPickPromptTemplate?.(template);
+  };
+
   const onKeyDown = (e) => {
+    if (slashMatches.length > 0 && !e.nativeEvent.isComposing) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setSlashIndex((idx) => (idx + 1) % slashMatches.length);
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setSlashIndex((idx) => (idx - 1 + slashMatches.length) % slashMatches.length);
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setSlashDismissed(true);
+        return;
+      }
+      if ((e.key === 'Enter' || e.key === 'Tab') && !e.shiftKey) {
+        e.preventDefault();
+        selectSlashTemplate(slashMatches[slashIndex] ?? slashMatches[0]);
+        return;
+      }
+    }
+
     if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
       e.preventDefault();
       submit();
@@ -182,6 +236,31 @@ export default function Composer({
           </div>
         )}
 
+        {slashMatches.length > 0 && (
+          <div className="prompt-slash-menu" role="listbox" aria-label="Prompt templates matching slash query">
+            <div className="prompt-slash-head">
+              <span>Prompt templates</span>
+              <small>Enter to insert · Esc to close</small>
+            </div>
+            {slashMatches.map((item, idx) => (
+              <button
+                key={item.id}
+                type="button"
+                role="option"
+                aria-selected={idx === slashIndex}
+                className={`prompt-slash-item${idx === slashIndex ? ' active' : ''}`}
+                onClick={() => selectSlashTemplate(item)}
+              >
+                <span className="prompt-slash-title">
+                  {item.pinned && <FiStar aria-hidden="true" />}
+                  <strong>{item.title}</strong>
+                </span>
+                <span className="prompt-category-badge">{item.category}</span>
+              </button>
+            ))}
+          </div>
+        )}
+
         <textarea
           ref={inputRef}
           rows={1}
@@ -192,7 +271,7 @@ export default function Composer({
               ? 'Send one prompt to compare both models side by side…'
               : visibleDocuments.length > 0
                 ? 'Ask a question about your attached documents…'
-                : 'Message Nova or drop a PDF / text file…'
+                : 'Message Nova, drop a file, or type / for prompts…'
           }
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onKeyDown}
@@ -207,7 +286,17 @@ export default function Composer({
             aria-label="Attach TXT, Markdown, or PDF files"
             title="Attach TXT, Markdown, or PDF files"
           >
-            <FiPaperclip /><span>Attach PDF / text</span>
+            <FiPaperclip /><span>Attach</span>
+          </button>
+          <button
+            type="button"
+            className="attach-btn"
+            disabled={streaming}
+            onClick={() => onOpenPromptLibrary?.()}
+            aria-label="Open prompt library"
+            title="Browse and insert reusable prompt templates"
+          >
+            <FiBookmark /><span>Prompts</span>
           </button>
           <button
             type="button"
@@ -219,6 +308,16 @@ export default function Composer({
           >
             <FiColumns /><span>Compare</span>
           </button>
+          {text.trim() && !streaming && !text.startsWith('/') && (
+            <button
+              type="button"
+              className="attach-btn save-prompt-btn"
+              onClick={() => onSaveDraftPrompt?.(text.trim())}
+              title="Save current text as a reusable prompt template"
+            >
+              <span>Save</span>
+            </button>
+          )}
           <input
             ref={fileInput}
             className="file-input"
