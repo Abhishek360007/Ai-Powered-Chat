@@ -1,4 +1,4 @@
-﻿:root {
+:root {
   --page: #f9f7f2;
   --sidebar: #efebe2;
   --surface: #fffdf8;
@@ -1977,6 +1977,299 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex="0"
 
 .prompt-slash-title > svg { flex-shrink: 0; color: var(--accent); font-size: 12px; }
 
+.prompt-library-dialog {
+  width: min(680px, calc(100% - 28px));
+  max-height: min(90vh, 780px);
+  overflow: auto;
+}
+
+.prompt-library-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+.prompt-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.prompt-new-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 11px;
+  font-size: 12px;
+}
+
+.prompt-toolbar {
+  display: grid;
+  gap: 9px;
+}
+
+.prompt-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 11px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--page);
+  color: var(--muted);
+}
+
+.prompt-search input {
+  width: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  font-size: 13px;
+}
+
+.prompt-categories {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.prompt-cat-pill {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--page);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.prompt-cat-pill:hover, .prompt-cat-pill.active {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+  color: var(--accent);
+}
+
+.prompt-list {
+  display: grid;
+  gap: 9px;
+  max-height: 390px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.prompt-card {
+  display: grid;
+  gap: 7px;
+  padding: 11px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--page);
+}
+
+.prompt-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.prompt-card-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.prompt-pin-btn {
+  width: 26px;
+  height: 26px;
+}
+
+.prompt-pin-btn.pinned {
+  color: var(--accent);
+}
+
+.prompt-category-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--wash);
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.prompt-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.prompt-card-actions .icon-btn {
+  width: 28px;
+  height: 28px;
+}
+
+.prompt-use-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--border));
+  border-radius: 6px;
+  background: var(--accent-wash);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.prompt-use-btn:hover {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, var(--accent-wash));
+}
+
+.prompt-card-body {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.prompt-var-chip {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--accent-wash);
+  color: var(--accent);
+  font: 11px ui-monospace, Consolas, monospace;
+}
+
+.prompt-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.prompt-form, .prompt-fill-form {
+  display: grid;
+  gap: 13px;
+}
+
+.prompt-form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px;
+  gap: 10px;
+}
+
+.prompt-form label, .prompt-fill-fields label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.prompt-form input[type='text'],
+.prompt-form select,
+.prompt-form textarea,
+.prompt-fill-fields textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--page);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.prompt-form textarea, .prompt-fill-fields textarea { resize: vertical; }
+.prompt-form small { color: var(--muted); font-size: 11px; font-weight: 400; }
+
+.prompt-detected-vars {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.prompt-detected-vars code {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--accent-wash);
+  color: var(--accent);
+  font: 11px ui-monospace, Consolas, monospace;
+}
+
+.prompt-pin-check {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500 !important;
+  cursor: pointer;
+}
+
+.prompt-pin-check input { accent-color: var(--accent); }
+
+.prompt-fill-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 15px;
+}
+
+.prompt-fill-fields {
+  display: grid;
+  gap: 11px;
+}
+
+.prompt-fill-preview {
+  display: grid;
+  gap: 5px;
+  padding: 10px 12px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+  background: var(--page);
+}
+
+.prompt-fill-preview small { color: var(--muted); font-size: 11px; }
+.prompt-fill-preview pre {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font: 12px/1.5 system-ui, sans-serif;
+}
+
+.prompt-fill-actions, .prompt-fill-actions .new-chat {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.prompt-empty {
+  padding: 26px 12px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.prompt-footer small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
 @keyframes arrive {
   from { opacity: 0; transform: translateY(5px); }
   to { opacity: 1; transform: none; }
@@ -2030,6 +2323,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex="0"
   .compare-grid { grid-template-columns: 1fr; }
   .compare-diff-header, .compare-diff-row { grid-template-columns: 1fr; }
   .compare-diff-header > div:first-child, .compare-diff-cell.left { border-right: 0; border-bottom: 1px solid var(--border); }
+  .prompt-form-row { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 460px) {
