@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   --page: #f9f7f2;
   --sidebar: #efebe2;
   --surface: #fffdf8;
@@ -2270,6 +2270,32 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex="0"
   font-size: 11px;
 }
 
+/* Privacy controls */
+.privacy-dialog {
+  width: min(680px, calc(100% - 28px));
+  max-height: min(92vh, 800px);
+  overflow: auto;
+}
+
+.privacy-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.privacy-section {
+  display: grid;
+  gap: 7px;
+}
+
+.privacy-section-title {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+}
 @keyframes arrive {
   from { opacity: 0; transform: translateY(5px); }
   to { opacity: 1; transform: none; }
