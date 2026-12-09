@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 const STORAGE_KEY = 'nova.conversations.v1';
 
@@ -148,6 +148,12 @@ export function useConversations(accountHistory) {
     if (copies[0]) setActiveId(copies[0].id);
   }, []);
 
+  const clearAllConversations = useCallback(() => {
+    const fresh = newConversation();
+    setConversations([fresh]);
+    setActiveId(fresh.id);
+  }, []);
+
   /** Applies `updater` to the messages of one conversation. */
   const updateMessages = useCallback((id, updater) => {
     setConversations((list) =>
@@ -158,7 +164,7 @@ export function useConversations(accountHistory) {
           const firstUser = messages.find((m) => m.role === 'user');
           const title =
             c.title === 'New chat' && firstUser
-              ? firstUser.content.slice(0, 48) + (firstUser.content.length > 48 ? 'â€¦' : '')
+              ? firstUser.content.slice(0, 48) + (firstUser.content.length > 48 ? '…' : '')
               : c.title;
           return { ...c, messages, title, updatedAt: Date.now() };
         })
@@ -180,6 +186,7 @@ export function useConversations(accountHistory) {
     replaceConversations,
     copyLocalConversations,
     clearAllConversations,
+    updateMessages,
   };
 }
 
