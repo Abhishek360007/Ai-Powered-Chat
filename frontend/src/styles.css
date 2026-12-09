@@ -2296,6 +2296,69 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex="0"
   text-transform: uppercase;
   letter-spacing: .04em;
 }
+
+.privacy-storage-list {
+  display: grid;
+  gap: 7px;
+}
+
+.privacy-storage-card {
+  display: grid;
+  gap: 4px;
+  padding: 9px 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--page);
+}
+
+.privacy-storage-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.privacy-storage-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+}
+
+.privacy-storage-label > svg { color: var(--accent); flex-shrink: 0; }
+
+.privacy-pill {
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--wash);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.privacy-pill.is-active {
+  border-color: color-mix(in srgb, #4a9b70 45%, var(--border));
+  background: color-mix(in srgb, #4a9b70 14%, var(--surface));
+  color: #39805a;
+}
+
+[data-theme='dark'] .privacy-pill.is-active { color: #7cd4a3; }
+
+.privacy-storage-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.privacy-storage-card code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--wash);
+  font: 11px ui-monospace, Consolas, monospace;
+}
 @keyframes arrive {
   from { opacity: 0; transform: translateY(5px); }
   to { opacity: 1; transform: none; }
