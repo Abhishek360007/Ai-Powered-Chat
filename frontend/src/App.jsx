@@ -460,6 +460,45 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
     remove(id);
   };
 
+  const revokeSharesFor = async (list) => {
+    const shared = list.filter((item) => item.share?.token);
+    await Promise.allSettled(
+      shared.map((item) => revokeShareLink(item.share.token, item.share.manageToken)),
+    );
+    return shared.length;
+  };
+
+  const clearLocalHistory = async () => {
+    const { count, conversations: localList } = getLocalHistorySummary();
+    if (streaming && !account) stop();
+    await revokeSharesFor(localList);
+    await Promise.allSettled(localList.map((item) => clearConversation(item.id)));
+    clearLocalHistoryStorage();
+    if (!account) {
+      clearAllConversations();
+      setDraft('');
+      setDraftDocuments([]);
+    }
+    return count;
+  };
+
+  const clearSyncedHistory = async () => {
+    if (!account) return;
+    if (streaming) stop();
+    await revokeSharesFor(conversations);
+    await sync.clearSynced();
+    clearAllConversations();
+    setDraft('');
+    setDraftDocuments([]);
+  };
+
+  const revokeAllShares = async () => {
+    const shared = conversations.filter((item) => item.share?.token);
+    await revokeSharesFor(shared);
+    shared.forEach((item) => setShare(item.id, null));
+    return shared.length;
+  };
+
   const toggleConversationArchive = (id) => {
     const conversation = conversations.find((item) => item.id === id);
     if (!conversation) return;
