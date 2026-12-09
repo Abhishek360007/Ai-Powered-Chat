@@ -108,6 +108,18 @@ public class AccountController {
         return new Revision(history.version() + 1);
     }
 
+    @DeleteMapping("/history")
+    public Revision clearHistory(HttpServletRequest request, @RequestHeader("X-Nova-Account") String expected) {
+        String username = requireAccount(request, expected);
+        Long nextVersion = jdbc.sql("""
+                SELECT history_version + 1 FROM accounts WHERE username = ?
+                """).param(username).query(Long.class).single();
+        jdbc.sql("""
+                UPDATE accounts SET history = '[]', history_version = ? WHERE username = ?
+                """).params(nextVersion, username).update();
+        return new Revision(nextVersion);
+    }
+
     private static Account signIn(HttpServletRequest request, String username) {
         HttpSession previous = request.getSession(false);
         if (previous != null) {
