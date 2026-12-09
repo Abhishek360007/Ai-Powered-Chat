@@ -87,5 +87,27 @@ export function useHistorySync(account, conversations, streaming, replaceConvers
     return () => window.removeEventListener('beforeunload', confirmLeave);
   }, [unsaved]);
 
-  return { ...status, unsaved, reload: () => sync(true) };
+  const clearSynced = useCallback(async () => {
+    if (!account || busy.current) return;
+    busy.current = true;
+    setStatus({ message: '', pending: true });
+    try {
+      const { version } = await accountRequest('/history', {
+        method: 'DELETE',
+        username: account.username,
+      });
+      saved.current = { version, content: '[]' };
+      latest.current.current = '[]';
+      conflict.current = false;
+      replaceConversations([]);
+      setStatus({ message: '', pending: false });
+    } catch (error) {
+      setStatus({ message: error.message, pending: false });
+      throw error;
+    } finally {
+      busy.current = false;
+    }
+  }, [account, replaceConversations]);
+
+  return { ...status, unsaved, reload: () => sync(true), clearSynced };
 }
