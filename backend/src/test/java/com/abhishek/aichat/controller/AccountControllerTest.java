@@ -9,6 +9,7 @@ import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -49,6 +50,19 @@ class AccountControllerTest {
                 .andExpect(status().isUnauthorized());
         mvc.perform(account(get("/api/account/history")).header("X-Nova-Account", "nova-test"))
                 .andExpect(status().isUnauthorized());
+
+        mvc.perform(account(delete("/api/account/history")).header("X-Nova-Account", "nova-test"))
+                .andExpect(status().isUnauthorized());
+
+        mvc.perform(account(delete("/api/account/history")).session(secondSession)
+                        .header("X-Nova-Account", "nova-test"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.version").value(2));
+
+        mvc.perform(account(get("/api/account/history")).session(secondSession)
+                        .header("X-Nova-Account", "nova-test"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.conversations").isEmpty());
     }
 
     private MockHttpSession authenticate(String endpoint, String username) throws Exception {
