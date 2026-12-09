@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { FiArrowUpRight, FiBookOpen, FiColumns, FiList, FiLock, FiMenu, FiMoon, FiPenTool, FiShare2, FiSliders, FiSun, FiUser, FiX } from 'react-icons/fi';
+import { FiArrowUpRight, FiBookOpen, FiColumns, FiList, FiLock, FiMenu, FiMoon, FiPenTool, FiShare2, FiShield, FiSliders, FiSun, FiUser, FiX } from 'react-icons/fi';
 import Sidebar from './components/Sidebar.jsx';
 import MessageList from './components/MessageList.jsx';
 import Composer from './components/Composer.jsx';
@@ -11,7 +11,14 @@ import DocumentViewerDialog from './components/DocumentViewerDialog.jsx';
 import ShareDialog from './components/ShareDialog.jsx';
 import SharedChatView from './components/SharedChatView.jsx';
 import PromptLibraryDialog from './components/PromptLibraryDialog.jsx';
-import { isSavedConversation, loadLocalConversations, useConversations } from './useConversations.js';
+import PrivacyDialog from './components/PrivacyDialog.jsx';
+import {
+  clearLocalHistoryStorage,
+  getLocalHistorySummary,
+  isSavedConversation,
+  loadLocalConversations,
+  useConversations,
+} from './useConversations.js';
 import { usePromptLibrary } from './usePromptLibrary.js';
 import { extractTemplateVariables } from './promptLibrary.js';
 import { useHistorySync } from './useHistorySync.js';
@@ -145,6 +152,7 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
     restoreConversation,
     replaceConversations,
     copyLocalConversations,
+    clearAllConversations,
     updateMessages,
   } = useConversations(account?.history);
   const [streaming, setStreaming] = useState(false);
@@ -158,6 +166,7 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
   const [showSettings, setShowSettings] = useState(false);
   const [showStudyMode, setShowStudyMode] = useState(false);
   const [showShare, setShowShare] = useState(false);
+  const [showPrivacy, setShowPrivacy] = useState(false);
   const [promptLibraryState, setPromptLibraryState] = useState(null);
   const [viewerState, setViewerState] = useState(null);
   const promptLib = usePromptLibrary();
