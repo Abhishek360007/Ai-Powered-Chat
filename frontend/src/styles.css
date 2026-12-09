@@ -2359,6 +2359,42 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex="0"
   background: var(--wash);
   font: 11px ui-monospace, Consolas, monospace;
 }
+
+.privacy-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 11px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--page);
+}
+
+.privacy-action-info {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.privacy-action-info strong { font-size: 13px; }
+.privacy-action-info small { color: var(--muted); font-size: 11px; line-height: 1.4; }
+
+.privacy-confirm-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.privacy-revoke-all-btn {
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  font-size: 11px;
+}
 @keyframes arrive {
   from { opacity: 0; transform: translateY(5px); }
   to { opacity: 1; transform: none; }
