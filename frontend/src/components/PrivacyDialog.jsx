@@ -120,6 +120,58 @@ export default function PrivacyDialog({
           <FiX />
         </button>
       </div>
+
+      <section className="privacy-section" aria-label="Where chats are stored">
+        <h3 className="privacy-section-title">Where your chats are stored</h3>
+        <div className="privacy-storage-list">
+          <article className="privacy-storage-card">
+            <div className="privacy-storage-head">
+              <span className="privacy-storage-label">
+                <FiHardDrive aria-hidden="true" />
+                <strong>This browser (Local storage)</strong>
+              </span>
+              <span className="privacy-pill">
+                {localSummary.count} {localSummary.count === 1 ? 'chat' : 'chats'} Â· {formatBytes(localSummary.bytes)}
+              </span>
+            </div>
+            <p>
+              Guest conversations, attached document text, prompt templates, and theme/model settings stay on this device in browser <code>localStorage</code>.
+            </p>
+          </article>
+
+          <article className="privacy-storage-card">
+            <div className="privacy-storage-head">
+              <span className="privacy-storage-label">
+                <FiDatabase aria-hidden="true" />
+                <strong>Nova account sync (Server database)</strong>
+              </span>
+              <span className={`privacy-pill${account ? ' is-active' : ''}`}>
+                {account
+                  ? `@${account.username} Â· ${syncedCount} synced`
+                  : 'Guest mode (not syncing)'}
+              </span>
+            </div>
+            <p>
+              When signed in, saved chat titles and message text sync to the server database so you can access them on other devices. Attached document files remain in your browser.
+            </p>
+          </article>
+
+          <article className="privacy-storage-card">
+            <div className="privacy-storage-head">
+              <span className="privacy-storage-label">
+                <FiCpu aria-hidden="true" />
+                <strong>AI model &amp; shared links</strong>
+              </span>
+              <span className="privacy-pill">
+                {catalog?.defaultModel || 'Configured model'}
+              </span>
+            </div>
+            <p>
+              Prompts and attached excerpts are sent to the configured AI provider only when you send a message. Shared read-only links stay on the server until you revoke them.
+            </p>
+          </article>
+        </div>
+      </section>
     </dialog>
   );
 }
