@@ -1,7 +1,7 @@
 import { useRef } from 'react';
-import { FiDownload, FiFileText, FiFolder, FiMoreHorizontal, FiShare2 } from 'react-icons/fi';
+import { FiDownload, FiFileText, FiFolder, FiMoreHorizontal, FiShare2, FiShield } from 'react-icons/fi';
 
-export default function WorkspaceTools({ onExport, onImport, onShare, canExport, canShare }) {
+export default function WorkspaceTools({ onExport, onImport, onShare, onOpenPrivacy, canExport, canShare }) {
   const menu = useRef(null);
   const fileInput = useRef(null);
 
@@ -20,6 +20,10 @@ export default function WorkspaceTools({ onExport, onImport, onShare, canExport,
         menu.current.hidePopover();
         onShare?.();
       }}><FiShare2 /> Share &amp; privacy</button>
+      <button onClick={() => {
+        menu.current.hidePopover();
+        onOpenPrivacy?.();
+      }}><FiShield /> Privacy &amp; data controls</button>
       <button onClick={() => {
         menu.current.hidePopover();
         fileInput.current.click();
