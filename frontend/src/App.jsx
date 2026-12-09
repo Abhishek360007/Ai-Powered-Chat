@@ -637,6 +637,10 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
               aria-label="Study mode" title="Study mode">
               <FiBookOpen />
             </button>
+            <button className="icon-btn header-action" onClick={() => setShowPrivacy(true)}
+              aria-label="Privacy controls" title="Privacy & data controls">
+              <FiShield />
+            </button>
             <button className="icon-btn header-action" onClick={onToggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
               title={theme === 'dark' ? 'Light mode' : 'Dark mode'}>
@@ -644,6 +648,7 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
             </button>
             <WorkspaceTools canExport={isSavedConversation(active)} canShare={!empty && !streaming}
               onShare={() => setShowShare(true)}
+              onOpenPrivacy={() => setShowPrivacy(true)}
               onExport={(format) => downloadConversation(active, format)} onImport={importConversation} />
           </div>
         </header>
@@ -735,6 +740,20 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
         conversation={active}
         onSaveShare={(share) => setShare(active.id, share)}
         onClose={() => setShowShare(false)}
+      />}
+      {showPrivacy && <PrivacyDialog
+        account={account}
+        conversations={conversations}
+        catalog={catalog}
+        streaming={streaming}
+        onClearLocal={clearLocalHistory}
+        onClearSynced={clearSyncedHistory}
+        onRevokeAllShares={revokeAllShares}
+        onSignIn={() => {
+          setShowPrivacy(false);
+          onSignIn();
+        }}
+        onClose={() => setShowPrivacy(false)}
       />}
       {promptLibraryState && <PromptLibraryDialog
         templates={promptLib.templates}
