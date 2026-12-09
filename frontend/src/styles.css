@@ -1,4 +1,4 @@
-﻿:root {
+:root {
   --page: #f9f7f2;
   --sidebar: #efebe2;
   --surface: #fffdf8;
@@ -2395,6 +2395,18 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex="0"
   background: var(--surface);
   font-size: 11px;
 }
+
+.privacy-status-msg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.privacy-footer-note {
+  color: var(--muted);
+  font-size: 11px;
+}
+
 @keyframes arrive {
   from { opacity: 0; transform: translateY(5px); }
   to { opacity: 1; transform: none; }
