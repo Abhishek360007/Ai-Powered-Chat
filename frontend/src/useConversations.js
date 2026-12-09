@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+﻿import { useCallback, useEffect, useState } from 'react';
 
 const STORAGE_KEY = 'nova.conversations.v1';
 
@@ -40,6 +40,29 @@ export function loadLocalConversations() {
     /* corrupted storage: start fresh */
   }
   return [newConversation()];
+}
+
+export function getLocalHistorySummary() {
+  const local = loadLocalConversations().filter(isSavedConversation);
+  let bytes = 0;
+  try {
+    bytes = (localStorage.getItem(STORAGE_KEY) ?? '').length;
+  } catch {
+    bytes = 0;
+  }
+  return {
+    count: local.length,
+    bytes,
+    conversations: local,
+  };
+}
+
+export function clearLocalHistoryStorage() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    /* storage unavailable */
+  }
 }
 
 /** Keeps every conversation in localStorage so chats survive a page reload. */
@@ -135,7 +158,7 @@ export function useConversations(accountHistory) {
           const firstUser = messages.find((m) => m.role === 'user');
           const title =
             c.title === 'New chat' && firstUser
-              ? firstUser.content.slice(0, 48) + (firstUser.content.length > 48 ? '…' : '')
+              ? firstUser.content.slice(0, 48) + (firstUser.content.length > 48 ? 'â€¦' : '')
               : c.title;
           return { ...c, messages, title, updatedAt: Date.now() };
         })
@@ -156,7 +179,7 @@ export function useConversations(accountHistory) {
     restoreConversation,
     replaceConversations,
     copyLocalConversations,
-    updateMessages,
+    clearAllConversations,
   };
 }
 
