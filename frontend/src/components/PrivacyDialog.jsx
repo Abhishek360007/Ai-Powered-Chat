@@ -1,4 +1,4 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   FiCheck,
   FiCpu,
@@ -131,7 +131,7 @@ export default function PrivacyDialog({
                 <strong>This browser (Local storage)</strong>
               </span>
               <span className="privacy-pill">
-                {localSummary.count} {localSummary.count === 1 ? 'chat' : 'chats'} Â· {formatBytes(localSummary.bytes)}
+                {localSummary.count} {localSummary.count === 1 ? 'chat' : 'chats'} · {formatBytes(localSummary.bytes)}
               </span>
             </div>
             <p>
@@ -147,7 +147,7 @@ export default function PrivacyDialog({
               </span>
               <span className={`privacy-pill${account ? ' is-active' : ''}`}>
                 {account
-                  ? `@${account.username} Â· ${syncedCount} synced`
+                  ? `@${account.username} · ${syncedCount} synced`
                   : 'Guest mode (not syncing)'}
               </span>
             </div>
@@ -192,7 +192,7 @@ export default function PrivacyDialog({
               </button>
               <button type="button" className="share-revoke-btn" disabled={busy} onClick={runClearLocal}>
                 <FiTrash2 aria-hidden="true" />
-                <span>{busy ? 'Clearingâ€¦' : 'Confirm clear'}</span>
+                <span>{busy ? 'Clearing…' : 'Confirm clear'}</span>
               </button>
             </div>
           ) : (
@@ -230,7 +230,7 @@ export default function PrivacyDialog({
               </button>
               <button type="button" className="share-revoke-btn" disabled={busy} onClick={runClearSynced}>
                 <FiTrash2 aria-hidden="true" />
-                <span>{busy ? 'Clearingâ€¦' : 'Confirm clear'}</span>
+                <span>{busy ? 'Clearing…' : 'Confirm clear'}</span>
               </button>
             </div>
           ) : (
@@ -245,7 +245,39 @@ export default function PrivacyDialog({
             </button>
           )}
         </div>
+
+        <div className="privacy-action-row">
+          <div className="privacy-action-info">
+            <strong>Active read-only share links</strong>
+            <small>
+              {activeShares.length > 0
+                ? `${activeShares.length} active share ${activeShares.length === 1 ? 'link' : 'links'} in this workspace.`
+                : 'No active share links in this workspace.'}
+            </small>
+          </div>
+          <button
+            type="button"
+            className="copy-btn privacy-revoke-all-btn"
+            disabled={busy || activeShares.length === 0}
+            onClick={runRevokeAll}
+          >
+            <FiSlash aria-hidden="true" />
+            <span>Revoke all</span>
+          </button>
+        </div>
       </section>
+
+      {error && <p className="account-error" role="alert">{error}</p>}
+      {statusMessage && !error && (
+        <p className="share-notice privacy-status-msg" role="status">
+          <FiCheck aria-hidden="true" /> {statusMessage}
+        </p>
+      )}
+
+      <div className="settings-footer">
+        <span className="privacy-footer-note">Prompt templates and theme settings stay unchanged.</span>
+        <button type="button" className="new-chat" onClick={onClose}>Done</button>
+      </div>
     </dialog>
   );
 }
