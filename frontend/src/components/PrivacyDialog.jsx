@@ -172,6 +172,80 @@ export default function PrivacyDialog({
           </article>
         </div>
       </section>
+
+      <section className="privacy-section" aria-label="Clear history controls">
+        <h3 className="privacy-section-title">Clear history</h3>
+
+        <div className="privacy-action-row">
+          <div className="privacy-action-info">
+            <strong>Local browser history</strong>
+            <small>
+              {localSummary.count > 0
+                ? `Removes ${localSummary.count} saved guest ${localSummary.count === 1 ? 'chat' : 'chats'} from this device.`
+                : 'No saved guest chats in this browser.'}
+            </small>
+          </div>
+          {confirmAction === 'local' ? (
+            <div className="privacy-confirm-group">
+              <button type="button" className="copy-btn" disabled={busy} onClick={() => setConfirmAction(null)}>
+                Cancel
+              </button>
+              <button type="button" className="share-revoke-btn" disabled={busy} onClick={runClearLocal}>
+                <FiTrash2 aria-hidden="true" />
+                <span>{busy ? 'Clearingâ€¦' : 'Confirm clear'}</span>
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="share-revoke-btn"
+              disabled={busy || streaming || localSummary.count === 0}
+              onClick={() => setConfirmAction('local')}
+            >
+              <FiTrash2 aria-hidden="true" />
+              <span>Clear local history</span>
+            </button>
+          )}
+        </div>
+
+        <div className="privacy-action-row">
+          <div className="privacy-action-info">
+            <strong>Synced account history</strong>
+            <small>
+              {account
+                ? syncedCount > 0
+                  ? `Deletes ${syncedCount} synced ${syncedCount === 1 ? 'chat' : 'chats'} for @${account.username} from the server.`
+                  : `No synced chats stored for @${account.username}.`
+                : 'Sign in to store or clear synced history across devices.'}
+            </small>
+          </div>
+          {!account ? (
+            <button type="button" className="account-link" onClick={onSignIn}>
+              Sign in
+            </button>
+          ) : confirmAction === 'synced' ? (
+            <div className="privacy-confirm-group">
+              <button type="button" className="copy-btn" disabled={busy} onClick={() => setConfirmAction(null)}>
+                Cancel
+              </button>
+              <button type="button" className="share-revoke-btn" disabled={busy} onClick={runClearSynced}>
+                <FiTrash2 aria-hidden="true" />
+                <span>{busy ? 'Clearingâ€¦' : 'Confirm clear'}</span>
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="share-revoke-btn"
+              disabled={busy || streaming || syncedCount === 0}
+              onClick={() => setConfirmAction('synced')}
+            >
+              <FiTrash2 aria-hidden="true" />
+              <span>Clear synced history</span>
+            </button>
+          )}
+        </div>
+      </section>
     </dialog>
   );
 }
