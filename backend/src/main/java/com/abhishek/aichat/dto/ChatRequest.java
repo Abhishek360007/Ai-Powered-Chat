@@ -42,9 +42,9 @@ public record ChatRequest(
 
     public record DocumentContext(
             @NotBlank @Size(max = 255) String name,
-            @NotBlank @Size(max = 20000, message = "Each document must be at most 20000 characters")
+            @NotBlank @Size(max = 250000, message = "Each document must be at most 250000 characters")
             String content,
-            @Size(max = 100, message = "At most 100 sections per document")
+            @Size(max = 500, message = "At most 500 sections per document")
             List<@NotNull @Valid DocumentSection> sections) {
         public DocumentContext(String name, String content) {
             this(name, content, null);
