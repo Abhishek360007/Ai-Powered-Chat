@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { FiChevronLeft, FiChevronRight, FiFileText, FiX } from 'react-icons/fi';
+import { FiChevronLeft, FiChevronRight, FiFileText, FiSearch, FiX } from 'react-icons/fi';
 import { summarizeDocument } from '../documentParser.js';
 
 export default function DocumentViewerDialog({
@@ -31,6 +31,7 @@ export default function DocumentViewerDialog({
     ? Math.max(sections.findIndex((s) => s.ref === initialRef), 0)
     : 0;
   const [sectionIndex, setSectionIndex] = useState(initialSectionIndex);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     const element = dialog.current;
@@ -39,10 +40,20 @@ export default function DocumentViewerDialog({
   }, []);
 
   const currentSection = sections[sectionIndex] ?? sections[0];
+  const trimmedSearch = searchQuery.trim().toLowerCase();
+  const filteredEntries = sections
+    .map((section, index) => ({ section, index }))
+    .filter(({ section }) =>
+      !trimmedSearch
+      || section.label.toLowerCase().includes(trimmedSearch)
+      || (section.title ?? '').toLowerCase().includes(trimmedSearch)
+      || section.content.toLowerCase().includes(trimmedSearch),
+    );
 
   const selectDocument = (nextIndex) => {
     setDocIndex(nextIndex);
     setSectionIndex(0);
+    setSearchQuery('');
   };
 
   if (!activeDoc) return null;
@@ -90,25 +101,49 @@ export default function DocumentViewerDialog({
 
       <div className="document-layout">
         <nav className="document-outline" aria-label="Pages and sections">
-          {sections.map((section, index) => {
-            const isCited = initialRef && index === initialSectionIndex && docIndex === initialDocumentIndex;
-            return (
-              <button
-                key={section.ref}
-                type="button"
-                className={`document-section-btn${index === sectionIndex ? ' active' : ''}`}
-                onClick={() => setSectionIndex(index)}
-              >
-                <span className="document-section-label">
-                  {section.label}
-                  {isCited && <em className="document-cited-tag">Cited</em>}
-                </span>
-                {section.title && !section.label.includes(section.title) && (
-                  <small>{section.title}</small>
-                )}
-              </button>
-            );
-          })}
+          {sections.length > 1 && (
+            <div className="document-search">
+              <div className="document-search-input-wrap">
+                <FiSearch aria-hidden="true" />
+                <input
+                  type="search"
+                  className="document-search-input"
+                  value={searchQuery}
+                  onChange={(event) => setSearchQuery(event.target.value)}
+                  placeholder="Search pages & sections…"
+                  aria-label="Search pages and sections"
+                />
+              </div>
+              {trimmedSearch && (
+                <small className="document-search-count">
+                  {filteredEntries.length} matching
+                </small>
+              )}
+            </div>
+          )}
+          {filteredEntries.length === 0 ? (
+            <p className="document-search-empty">No matching sections</p>
+          ) : (
+            filteredEntries.map(({ section, index }) => {
+              const isCited = initialRef && index === initialSectionIndex && docIndex === initialDocumentIndex;
+              return (
+                <button
+                  key={section.ref}
+                  type="button"
+                  className={`document-section-btn${index === sectionIndex ? ' active' : ''}`}
+                  onClick={() => setSectionIndex(index)}
+                >
+                  <span className="document-section-label">
+                    {section.label}
+                    {isCited && <em className="document-cited-tag">Cited</em>}
+                  </span>
+                  {section.title && !section.label.includes(section.title) && (
+                    <small>{section.title}</small>
+                  )}
+                </button>
+              );
+            })
+          )}
         </nav>
 
         {currentSection && (
