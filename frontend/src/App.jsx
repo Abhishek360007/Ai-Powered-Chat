@@ -24,7 +24,7 @@ import { extractTemplateVariables } from './promptLibrary.js';
 import { useHistorySync } from './useHistorySync.js';
 import { accountRequest, fetchModelSettings, streamChat, clearConversation, revokeShareLink } from './api.js';
 import { downloadConversation, parseConversationImport } from './conversationExport.js';
-import { serializeDocumentsForApi } from './documentParser.js';
+import { retrieveRelevantSections, serializeDocumentsForApi } from './documentParser.js';
 
 const STARTERS = [
   { icon: FiPenTool, label: 'Draft a message', prompt: 'Help me write a clear, friendly message about ' },
@@ -249,7 +249,15 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
     const documents = attachedDocuments?.length
       ? attachedDocuments
       : oldPrompt?.documents?.length ? oldPrompt.documents : previousDocuments;
-    const serializedDocs = serializeDocumentsForApi(documents);
+    const retrievalPlan = documents?.length ? retrieveRelevantSections(text, documents) : null;
+    const retrieval = retrievalPlan?.filtered
+      ? {
+          filtered: true,
+          selectedCount: retrievalPlan.selectedCount,
+          totalSections: retrievalPlan.totalSections,
+        }
+      : null;
+    const serializedDocs = serializeDocumentsForApi(documents, text);
     const history = active.messages.slice(0, promptIndex)
       .filter((m) => m.content?.trim() && !m.error && !m.pending && !m.stopped)
       .slice(-20)
@@ -291,6 +299,7 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
           content: '',
           createdAt: Date.now(),
           pending: true,
+          ...(retrieval ? { retrieval } : {}),
           comparison: {
             models: modelsPair,
             preferredIndex: 0,
@@ -373,7 +382,7 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
       ...messages.slice(0, promptIndex),
       { id: oldPrompt?.id ?? crypto.randomUUID(), role: 'user', content: text,
         documents, createdAt: oldPrompt?.createdAt ?? Date.now() },
-      { id: replyId, role: 'assistant', content: '', createdAt: Date.now(), pending: true },
+      { id: replyId, role: 'assistant', content: '', createdAt: Date.now(), pending: true, ...(retrieval ? { retrieval } : {}) },
     ]);
 
     const patchReply = (patch) =>
