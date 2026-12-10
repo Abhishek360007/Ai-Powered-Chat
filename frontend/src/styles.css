@@ -2421,6 +2421,55 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex="0"
   font-weight: 500;
 }
 
+.document-search {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-bottom: 8px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+
+.document-search-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+}
+
+.document-search-input-wrap:focus-within {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.document-search-input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12.5px;
+  outline: none;
+}
+
+.document-search-count {
+  color: var(--accent);
+  font-size: 11.5px;
+  font-weight: 500;
+  padding-left: 2px;
+}
+
+.document-search-empty {
+  margin: 12px 4px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
 @keyframes arrive {
   from { opacity: 0; transform: translateY(5px); }
   to { opacity: 1; transform: none; }
