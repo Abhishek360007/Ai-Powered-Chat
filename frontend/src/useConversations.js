@@ -75,7 +75,13 @@ export function useConversations(accountHistory) {
   );
 
   useEffect(() => {
-    if (!accountHistory) localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations));
+    if (!accountHistory) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(conversations));
+      } catch {
+        /* localStorage quota exceeded for very large document attachments */
+      }
+    }
   }, [accountHistory, conversations]);
 
   const active = conversations.find((c) => c.id === activeId) ?? conversations[0];
