@@ -2407,6 +2407,20 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex="0"
   font-size: 11px;
 }
 
+.rag-retrieval-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
 @keyframes arrive {
   from { opacity: 0; transform: translateY(5px); }
   to { opacity: 1; transform: none; }
