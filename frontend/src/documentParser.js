@@ -6,6 +6,20 @@ export const MAX_PDF_PAGES = 250;
 export const RAG_CHAR_BUDGET = 15000;
 const MAX_SECTION_CHARS = 18000;
 
+const STOP_WORDS = new Set([
+  'about', 'above', 'after', 'again', 'against', 'all', 'also', 'among', 'and', 'any', 'are',
+  'because', 'been', 'before', 'being', 'below', 'between', 'both', 'but', 'can', 'could',
+  'did', 'does', 'doing', 'done', 'down', 'during', 'each', 'either', 'else', 'even', 'every',
+  'for', 'from', 'further', 'had', 'has', 'have', 'having', 'here', 'hers', 'herself', 'him',
+  'himself', 'his', 'how', 'however', 'into', 'its', 'itself', 'just', 'like', 'many', 'may',
+  'might', 'more', 'most', 'much', 'must', 'neither', 'nor', 'not', 'now', 'off', 'often',
+  'once', 'only', 'other', 'our', 'ours', 'ourselves', 'out', 'over', 'own', 'same', 'she',
+  'should', 'since', 'some', 'such', 'than', 'that', 'the', 'their', 'theirs', 'them',
+  'themselves', 'then', 'there', 'these', 'they', 'this', 'those', 'through', 'thus', 'too',
+  'under', 'until', 'very', 'was', 'were', 'what', 'when', 'where', 'which', 'while', 'who',
+  'whom', 'why', 'will', 'with', 'within', 'without', 'would', 'you', 'your', 'yours',
+]);
+
 function normalizeLineText(items) {
   const lines = [];
   let currentLine = '';
@@ -305,9 +319,142 @@ export function summarizeDocument(document) {
   return `Document${indexedTag}`;
 }
 
-export function serializeDocumentsForApi(documents) {
+function tokenizeForRetrieval(text = '') {
+  return (text.toLowerCase().match(/[a-z0-9]{2,}/g) ?? []).filter((word) => !STOP_WORDS.has(word));
+}
+
+export function retrieveRelevantSections(query = '', documents = [], charBudget = RAG_CHAR_BUDGET) {
+  if (!documents?.length) {
+    return { filtered: false, totalSections: 0, selectedCount: 0, documents: [] };
+  }
+
+  const all = [];
+  let order = 0;
+  documents.forEach((doc, docIndex) => {
+    const list = doc.sections?.length
+      ? doc.sections
+      : [{
+          ref: 's1',
+          label: 'Full document',
+          page: null,
+          title: doc.name,
+          startLine: null,
+          endLine: null,
+          content: doc.content,
+        }];
+    list.forEach((section) => {
+      all.push({ docIndex, order, section });
+      order += 1;
+    });
+  });
+
+  const totalChars = all.reduce((sum, item) => sum + (item.section.content?.length ?? 0), 0);
+  if (totalChars <= charBudget || all.length <= 1) {
+    return {
+      filtered: false,
+      totalSections: all.length,
+      selectedCount: all.length,
+      documents,
+    };
+  }
+
+  const queryTerms = tokenizeForRetrieval(query);
+  const uniqueQuery = [...new Set(queryTerms)];
+  const normalizedQuery = query.trim().toLowerCase();
+
+  const docsTokens = all.map((item) =>
+    tokenizeForRetrieval(`${item.section.title ?? ''} ${item.section.label} ${item.section.content}`),
+  );
+  const docFreq = new Map();
+  let totalTokenLen = 0;
+  for (const tokens of docsTokens) {
+    totalTokenLen += tokens.length;
+    for (const unique of new Set(tokens)) {
+      docFreq.set(unique, (docFreq.get(unique) ?? 0) + 1);
+    }
+  }
+
+  const avgDocLen = Math.max(1, totalTokenLen / all.length);
+  const k1 = 1.5;
+  const b = 0.75;
+  const n = all.length;
+
+  const scored = all.map((item, idx) => {
+    const tokens = docsTokens[idx];
+    const tf = new Map();
+    for (const token of tokens) {
+      tf.set(token, (tf.get(token) ?? 0) + 1);
+    }
+
+    let score = 0;
+    for (const term of uniqueQuery) {
+      const freq = tf.get(term) ?? 0;
+      if (!freq) continue;
+      const df = docFreq.get(term) ?? 0;
+      const idf = Math.log(1 + (n - df + 0.5) / (df + 0.5));
+      const denom = freq + k1 * (1 - b + b * (tokens.length / avgDocLen));
+      score += idf * ((freq * (k1 + 1)) / denom);
+    }
+
+    const titleLower = (item.section.title ?? '').toLowerCase();
+    for (const term of uniqueQuery) {
+      if (titleLower.includes(term)) score += 0.6;
+    }
+    if (normalizedQuery.length >= 8 && item.section.content.toLowerCase().includes(normalizedQuery)) {
+      score += 2.5;
+    }
+    return { item, score };
+  });
+
+  scored.sort((a, c) => (c.score !== a.score ? c.score - a.score : a.item.order - c.item.order));
+
+  const chosen = [];
+  const chosenSet = new Set();
+  let usedChars = 0;
+
+  // Ensure every attached document stays represented so D1/D2... indices remain aligned.
+  for (let docIndex = 0; docIndex < documents.length; docIndex += 1) {
+    const bestForDoc = scored.find((entry) => entry.item.docIndex === docIndex);
+    if (bestForDoc) {
+      chosen.push(bestForDoc.item);
+      chosenSet.add(bestForDoc.item);
+      usedChars += bestForDoc.item.section.content.length;
+    }
+  }
+
+  for (const entry of scored) {
+    if (chosenSet.has(entry.item)) continue;
+    const len = entry.item.section.content.length;
+    if (usedChars + len > charBudget) continue;
+    chosen.push(entry.item);
+    chosenSet.add(entry.item);
+    usedChars += len;
+    if (usedChars >= charBudget) break;
+  }
+
+  chosen.sort((a, c) => a.docIndex - c.docIndex || a.order - c.order);
+
+  const grouped = documents.map((doc, docIndex) => {
+    const sections = chosen.filter((item) => item.docIndex === docIndex).map((item) => item.section);
+    return {
+      ...doc,
+      sections,
+      content: sections.map((s) => s.content).join('\n\n') || doc.content.slice(0, charBudget),
+    };
+  });
+
+  return {
+    filtered: true,
+    totalSections: all.length,
+    selectedCount: chosen.length,
+    documents: grouped,
+  };
+}
+
+export function serializeDocumentsForApi(documents, query = '') {
   if (!documents?.length) return undefined;
-  return documents.map((doc) => ({
+  const plan = retrieveRelevantSections(query, documents);
+  return plan.documents.map((doc) => ({
     name: doc.name,
     content: doc.content,
     ...(doc.sections?.length
