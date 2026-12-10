@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FiAlertTriangle, FiBookmark, FiEdit2, FiFileText, FiRefreshCw, FiUser } from 'react-icons/fi';
+import { FiAlertTriangle, FiBookmark, FiEdit2, FiFileText, FiRefreshCw, FiSearch, FiUser } from 'react-icons/fi';
 import { summarizeDocument } from '../documentParser.js';
 import CompareMessage from './CompareMessage.jsx';
 import { CopyButton, MarkdownReply, useResolvedCitations } from './MarkdownContent.jsx';
@@ -48,6 +48,15 @@ export default function Message({
       <div className="bubble-wrap">
         <div className="message-speaker">{isUser ? 'You' : 'Nova'}</div>
         <div className="bubble">
+          {!isUser && message.retrieval?.filtered && (
+            <div className="rag-retrieval-badge">
+              <FiSearch aria-hidden="true" />
+              <span>
+                RAG · Searched {message.retrieval.totalSections} sections → top {message.retrieval.selectedCount}
+              </span>
+            </div>
+          )}
+
           {edit !== null ? (
             <form className="message-edit" onSubmit={submitEdit}>
               <textarea
