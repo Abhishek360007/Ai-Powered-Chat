@@ -1,22 +1,10 @@
 import pdfjsWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 
 export const MAX_FILE_SIZE = 10 * 1024 * 1024;
-export const MAX_DOCUMENT_CHARACTERS = 20000;
-export const MAX_PDF_PAGES = 50;
-
-const STOP_WORDS = new Set([
-  'about', 'above', 'after', 'again', 'against', 'all', 'also', 'among', 'and', 'any', 'are',
-  'because', 'been', 'before', 'being', 'below', 'between', 'both', 'but', 'can', 'could',
-  'did', 'does', 'doing', 'done', 'down', 'during', 'each', 'either', 'else', 'even', 'every',
-  'for', 'from', 'further', 'had', 'has', 'have', 'having', 'here', 'hers', 'herself', 'him',
-  'himself', 'his', 'how', 'however', 'into', 'its', 'itself', 'just', 'like', 'many', 'may',
-  'might', 'more', 'most', 'much', 'must', 'neither', 'nor', 'not', 'now', 'off', 'often',
-  'once', 'only', 'other', 'our', 'ours', 'ourselves', 'out', 'over', 'own', 'same', 'she',
-  'should', 'since', 'some', 'such', 'than', 'that', 'the', 'their', 'theirs', 'them',
-  'themselves', 'then', 'there', 'these', 'they', 'this', 'those', 'through', 'thus', 'too',
-  'under', 'until', 'very', 'was', 'were', 'what', 'when', 'where', 'which', 'while', 'who',
-  'whom', 'why', 'will', 'with', 'within', 'without', 'would', 'you', 'your', 'yours',
-]);
+export const MAX_DOCUMENT_CHARACTERS = 250000;
+export const MAX_PDF_PAGES = 250;
+export const RAG_CHAR_BUDGET = 15000;
+const MAX_SECTION_CHARS = 18000;
 
 function normalizeLineText(items) {
   const lines = [];
@@ -234,7 +222,7 @@ export async function extractDocument(file) {
     try {
       const pdf = await loadingTask.promise;
       if (pdf.numPages > MAX_PDF_PAGES) {
-        throw new Error(`${file.name} has more than the 50-page limit.`);
+        throw new Error(`${file.name} has more than the ${MAX_PDF_PAGES}-page limit.`);
       }
       pageCount = pdf.numPages;
       const pages = [];
@@ -270,7 +258,26 @@ export async function extractDocument(file) {
     throw new Error(`${file.name} does not contain readable text.`);
   }
   if (content.length > MAX_DOCUMENT_CHARACTERS) {
-    throw new Error(`${file.name} has more than the 20,000-character limit.`);
+    throw new Error(`${file.name} has more than the ${MAX_DOCUMENT_CHARACTERS.toLocaleString()}-character limit.`);
+  }
+
+  // Ensure individual sections stay well within backend validation limits.
+  const boundedSections = [];
+  for (const section of sections) {
+    if (section.content.length <= MAX_SECTION_CHARS) {
+      boundedSections.push(section);
+      continue;
+    }
+    const totalParts = Math.ceil(section.content.length / MAX_SECTION_CHARS);
+    for (let part = 0; part < totalParts; part += 1) {
+      const slice = section.content.slice(part * MAX_SECTION_CHARS, (part + 1) * MAX_SECTION_CHARS);
+      boundedSections.push({
+        ...section,
+        ref: `${section.ref}_${part + 1}`,
+        label: `${section.label} (Part ${part + 1}/${totalParts})`,
+        content: slice,
+      });
+    }
   }
 
   return {
@@ -279,22 +286,23 @@ export async function extractDocument(file) {
     kind,
     size: file.size,
     pageCount,
-    sections,
+    sections: boundedSections,
     content,
   };
 }
 
 export function summarizeDocument(document) {
   if (!document) return '';
+  const indexedTag = (document.content?.length ?? 0) > RAG_CHAR_BUDGET ? ' · RAG' : '';
   if (document.kind === 'pdf' || document.pageCount) {
     const count = document.pageCount || document.sections?.length || 1;
-    return `${count} ${count === 1 ? 'page' : 'pages'}`;
+    return `${count} ${count === 1 ? 'page' : 'pages'}${indexedTag}`;
   }
   if (document.sections?.length) {
     const count = document.sections.length;
-    return `${count} ${count === 1 ? 'section' : 'sections'}`;
+    return `${count} ${count === 1 ? 'section' : 'sections'}${indexedTag}`;
   }
-  return 'Document';
+  return `Document${indexedTag}`;
 }
 
 export function serializeDocumentsForApi(documents) {
