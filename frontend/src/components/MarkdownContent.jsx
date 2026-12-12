@@ -1,8 +1,12 @@
-import { useMemo, useState } from 'react';
+import { createContext, useContext, useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { FiBookOpen, FiCheck, FiCopy, FiFileText } from 'react-icons/fi';
 import { resolveMessageCitations } from '../documentParser.js';
+import { getPreviewKind } from '../codePreview.js';
+import CodeCanvasBlock from './CodeCanvasPreview.jsx';
+
+const StreamPendingContext = createContext(false);
 
 export function CopyButton({ text, label = 'Copy' }) {
   const [copied, setCopied] = useState(false);
@@ -24,13 +28,31 @@ export function CopyButton({ text, label = 'Copy' }) {
 }
 
 function CodeBlock({ children, ...props }) {
-  const code = children?.props?.children;
-  const language = /language-(\w+)/.exec(children?.props?.className || '')?.[1];
+  const pending = useContext(StreamPendingContext);
+  const rawCode = String(children?.props?.children ?? '').replace(/\n$/, '');
+  const language = /language-([\w-]+)/.exec(children?.props?.className || '')?.[1] ?? '';
+  const previewKind = getPreviewKind(language);
+
+  if (previewKind) {
+    return (
+      <CodeCanvasBlock
+        kind={previewKind}
+        language={language}
+        code={rawCode}
+        pending={pending}
+        copyAction={<CopyButton text={rawCode} />}
+        preProps={props}
+      >
+        {children}
+      </CodeCanvasBlock>
+    );
+  }
+
   return (
     <div className="code-block">
       <div className="code-head">
         <span>{language || 'code'}</span>
-        <CopyButton text={String(code ?? '').replace(/\n$/, '')} />
+        <CopyButton text={rawCode} />
       </div>
       <pre {...props}>{children}</pre>
     </div>
@@ -84,9 +106,11 @@ export function MarkdownReply({
   return (
     <>
       <div className="markdown">
-        <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
-          {displayContent}
-        </ReactMarkdown>
+        <StreamPendingContext.Provider value={pending}>
+          <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>
+            {displayContent}
+          </ReactMarkdown>
+        </StreamPendingContext.Provider>
         {pending && <span className="cursor" />}
       </div>
 
