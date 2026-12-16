@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { FiArrowUp, FiBookmark, FiColumns, FiFileText, FiPaperclip, FiSquare, FiStar, FiX } from 'react-icons/fi';
+import { FiArrowUp, FiBookmark, FiColumns, FiCpu, FiFileText, FiPaperclip, FiSquare, FiStar, FiX } from 'react-icons/fi';
 import { extractDocument, summarizeDocument } from '../documentParser.js';
 import CompareBar from './CompareBar.jsx';
 
@@ -33,6 +33,8 @@ export default function Composer({
   onOpenPromptLibrary,
   onSaveDraftPrompt,
   onPickPromptTemplate,
+  activePersona = null,
+  onOpenPersonas,
 }) {
   const fileInput = useRef(null);
   const [readingFiles, setReadingFiles] = useState(false);
@@ -212,7 +214,11 @@ export default function Composer({
               </span>
             ))}
             {!attachments.length && contextDocuments.length > 0 && (
-              <span className="attachment-reading">Using documents from this chat · click to inspect</span>
+              <span className="attachment-reading">
+                {activePersona?.documents?.length > 0
+                  ? 'Using workspace knowledge docs · click to inspect'
+                  : 'Using documents from this chat · click to inspect'}
+              </span>
             )}
             {readingFiles && <span className="attachment-reading" role="status">Reading documents…</span>}
           </div>
@@ -308,6 +314,18 @@ export default function Composer({
           >
             <FiColumns /><span>Compare</span>
           </button>
+          {activePersona && (
+            <button
+              type="button"
+              className={`attach-btn persona-pill-btn${!activePersona.isDefault ? ' active' : ''}`}
+              disabled={streaming}
+              onClick={() => onOpenPersonas?.()}
+              title={`Active persona: ${activePersona.name}${activePersona.documents?.length ? ` · ${activePersona.documents.length} knowledge doc(s)` : ''}`}
+            >
+              <FiCpu aria-hidden="true" />
+              <span>{activePersona.name}</span>
+            </button>
+          )}
           {text.trim() && !streaming && !text.startsWith('/') && (
             <button
               type="button"
