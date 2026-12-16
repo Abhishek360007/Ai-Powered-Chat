@@ -1,5 +1,6 @@
 package com.abhishek.aichat.service;
 
+import com.abhishek.aichat.config.ChatClientConfig;
 import com.abhishek.aichat.dto.ChatChunk;
 import com.abhishek.aichat.config.ModelSettings;
 import com.abhishek.aichat.dto.ChatRequest;
@@ -69,6 +70,10 @@ public class ChatService {
 
     private ChatClient.ChatClientRequestSpec configuredPrompt(ChatRequest request, String id) {
         var prompt = chatClient.prompt().user(messageWithDocuments(request));
+        String customSystemPrompt = resolveCustomSystemPrompt(request);
+        if (customSystemPrompt != null) {
+            prompt.system(customSystemPrompt);
+        }
         if (request.settings() != null) {
             prompt.options(modelSettings.options(request.settings()));
         }
@@ -79,6 +84,13 @@ public class ChatService {
                 .<Message>map(turn -> "user".equals(turn.role())
                         ? new UserMessage(turn.content()) : new AssistantMessage(turn.content()))
                 .toList());
+    }
+
+    static String resolveCustomSystemPrompt(ChatRequest request) {
+        if (request == null || request.settings() == null) {
+            return null;
+        }
+        return ChatClientConfig.resolveSystemPrompt(request.settings().systemPrompt());
     }
 
     static String messageWithDocuments(ChatRequest request) {
