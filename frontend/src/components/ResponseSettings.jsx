@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { FiX } from 'react-icons/fi';
+import { FiCpu, FiX } from 'react-icons/fi';
 
 export const DEFAULT_SETTINGS = { model: '', temperature: null, maxTokens: null };
 const LENGTHS = [
@@ -9,7 +9,16 @@ const LENGTHS = [
   { value: 3072, label: 'Long · 3,072 tokens' },
 ];
 
-export default function ResponseSettings({ catalog, settings, onChange, onClose, error, onRetry }) {
+export default function ResponseSettings({
+  catalog,
+  settings,
+  onChange,
+  activePersona,
+  onOpenPersonas,
+  onClose,
+  error,
+  onRetry,
+}) {
   const dialog = useRef(null);
   useEffect(() => {
     const element = dialog.current;
@@ -30,6 +39,24 @@ export default function ResponseSettings({ catalog, settings, onChange, onClose,
         <button className="icon-btn" type="button" aria-label="Close settings" onClick={onClose}><FiX /></button>
       </div>
       <p>Applies to new replies and regenerations in this browser.</p>
+
+      {activePersona && (
+        <div className="settings-persona-banner">
+          <div className="settings-persona-info">
+            <FiCpu aria-hidden="true" />
+            <div>
+              <strong>{activePersona.name}</strong>
+              {activePersona.tagline && <small>{activePersona.tagline}</small>}
+            </div>
+          </div>
+          {onOpenPersonas && (
+            <button type="button" className="copy-btn settings-persona-switch" onClick={onOpenPersonas}>
+              Manage personas
+            </button>
+          )}
+        </div>
+      )}
+
       <fieldset className="settings-fields" disabled={!catalog}>
         <label>Model
           <select value={catalog?.models.includes(settings.model) ? settings.model : ''} onChange={(event) =>
