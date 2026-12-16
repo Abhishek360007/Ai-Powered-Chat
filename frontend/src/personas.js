@@ -1,4 +1,4 @@
-﻿export const PERSONAS_STORAGE_KEY = 'nova.personas.v1';
+export const PERSONAS_STORAGE_KEY = 'nova.personas.v1';
 export const ACTIVE_PERSONA_STORAGE_KEY = 'nova.active-persona';
 export const DEFAULT_PERSONA_ID = 'default';
 export const MAX_PERSONA_SYSTEM_PROMPT = 4000;
@@ -119,4 +119,72 @@ export function sortPersonas(personas = []) {
     if (Boolean(a.isStarter) !== Boolean(b.isStarter)) return a.isStarter ? -1 : 1;
     return (b.updatedAt ?? 0) - (a.updatedAt ?? 0);
   });
+}
+
+export function loadPersonas() {
+  try {
+    const raw = localStorage.getItem(PERSONAS_STORAGE_KEY);
+    if (!raw) return sortPersonas(STARTER_PERSONAS);
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed) || parsed.length === 0) {
+      return sortPersonas(STARTER_PERSONAS);
+    }
+    const normalized = parsed.map(normalizePersona).filter(Boolean);
+    if (!normalized.some((p) => p.id === DEFAULT_PERSONA_ID)) {
+      normalized.unshift(STARTER_PERSONAS[0]);
+    }
+    return sortPersonas(normalized);
+  } catch {
+    return sortPersonas(STARTER_PERSONAS);
+  }
+}
+
+export function savePersonas(personas) {
+  try {
+    localStorage.setItem(PERSONAS_STORAGE_KEY, JSON.stringify(personas));
+  } catch {
+    /* ignore storage quota errors on large attached knowledge documents */
+  }
+}
+
+export function loadActivePersonaId() {
+  try {
+    return localStorage.getItem(ACTIVE_PERSONA_STORAGE_KEY) || DEFAULT_PERSONA_ID;
+  } catch {
+    return DEFAULT_PERSONA_ID;
+  }
+}
+
+export function saveActivePersonaId(id) {
+  try {
+    localStorage.setItem(ACTIVE_PERSONA_STORAGE_KEY, id || DEFAULT_PERSONA_ID);
+  } catch {
+    /* ignore */
+  }
+}
+
+export function restoreStarterPersonas(existing = []) {
+  const byId = new Map(existing.map((item) => [item.id, item]));
+  for (const starter of STARTER_PERSONAS) {
+    if (!byId.has(starter.id)) {
+      byId.set(starter.id, starter);
+    }
+  }
+  return sortPersonas([...byId.values()]);
+}
+
+export function mergePersonaDocuments(personaDocs = [], messageDocs = [], maxDocs = MAX_KNOWLEDGE_DOCS) {
+  const base = Array.isArray(personaDocs) ? personaDocs : [];
+  const attached = Array.isArray(messageDocs) ? messageDocs : [];
+  if (!base.length && !attached.length) return [];
+
+  const merged = [];
+  const seenNames = new Set();
+  for (const doc of [...attached, ...base]) {
+    if (!doc?.name || seenNames.has(doc.name)) continue;
+    seenNames.add(doc.name);
+    merged.push(doc);
+    if (merged.length >= maxDocs) break;
+  }
+  return merged;
 }
