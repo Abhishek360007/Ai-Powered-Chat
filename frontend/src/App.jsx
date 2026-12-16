@@ -289,9 +289,10 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
     const oldReply = active.messages[promptIndex + 1];
     const previousDocuments = active.messages.slice(0, promptIndex).reverse()
       .find((message) => message.role === 'user' && message.documents?.length)?.documents ?? [];
-    const documents = attachedDocuments?.length
+    const baseDocuments = attachedDocuments?.length
       ? attachedDocuments
       : oldPrompt?.documents?.length ? oldPrompt.documents : previousDocuments;
+    const documents = mergePersonaDocuments(activePersona?.documents, baseDocuments);
     const retrievalPlan = documents?.length ? retrieveRelevantSections(text, documents) : null;
     const retrieval = retrievalPlan?.filtered
       ? {
@@ -305,9 +306,11 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
       .filter((m) => m.content?.trim() && !m.error && !m.pending && !m.stopped)
       .slice(-20)
       .map(({ role, content }) => ({ role, content: content.slice(0, 16000) }));
+    const customSystemPrompt = (settings.systemPrompt ?? activePersona?.systemPrompt ?? '').trim();
     const requestSettings = {
       ...settings,
       model: catalog?.models.includes(settings.model) ? settings.model : null,
+      systemPrompt: customSystemPrompt || null,
     };
     const isRegen = promptIndex < active.messages.length;
     const useComparison = compareMode || (isRegen && Boolean(oldReply?.comparison));
@@ -763,8 +766,11 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
               setViewerState({ documents, documentIndex, sectionRef })}
             activePersona={activePersona}
             onOpenPersonas={() => setShowPersonas(true)}
-            contextDocuments={[...active.messages].reverse()
-              .find((message) => message.role === 'user' && message.documents?.length)?.documents ?? []} />
+            contextDocuments={mergePersonaDocuments(
+              activePersona?.documents,
+              [...active.messages].reverse()
+                .find((message) => message.role === 'user' && message.documents?.length)?.documents ?? [],
+            )} />
           {empty && <section className="starters" aria-labelledby="starter-heading">
             <h2 id="starter-heading">Start with</h2>
             <div className="starter-list">
@@ -837,8 +843,11 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
       />}
       {showStudyMode && <StudyMode
         messages={active.messages}
-        documents={[...active.messages].reverse()
-          .find((message) => message.role === 'user' && message.documents?.length)?.documents ?? []}
+        documents={mergePersonaDocuments(
+          activePersona?.documents,
+          [...active.messages].reverse()
+            .find((message) => message.role === 'user' && message.documents?.length)?.documents ?? [],
+        )}
         settings={settings}
         catalog={catalog}
         onClose={() => setShowStudyMode(false)}
