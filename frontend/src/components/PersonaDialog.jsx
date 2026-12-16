@@ -404,6 +404,67 @@ export default function PersonaDialog({
                 </div>
               </label>
 
+              <div className="persona-docs-block">
+                <div className="persona-docs-head">
+                  <div>
+                    <strong>Default knowledge docs</strong>
+                    <small>Automatically included as reference context when this workspace is active.</small>
+                  </div>
+                  <button
+                    type="button"
+                    className="copy-btn"
+                    disabled={readingFiles || (draft.documents?.length ?? 0) >= MAX_KNOWLEDGE_DOCS}
+                    onClick={() => fileInput.current?.click()}
+                  >
+                    <FiPaperclip aria-hidden="true" />
+                    <span>{readingFiles ? 'Reading…' : 'Attach doc'}</span>
+                  </button>
+                  <input
+                    ref={fileInput}
+                    hidden
+                    type="file"
+                    multiple
+                    accept=".txt,.md,.markdown,.pdf,text/plain,text/markdown,application/pdf"
+                    aria-label="Attach default knowledge documents to persona"
+                    onChange={handleAttachDocs}
+                  />
+                </div>
+
+                {draft.documents?.length > 0 ? (
+                  <ul className="persona-doc-list" aria-label="Persona knowledge documents">
+                    {draft.documents.map((doc, idx) => (
+                      <li key={doc.id ?? `${doc.name}-${idx}`} className="persona-doc-chip">
+                        <button
+                          type="button"
+                          className="attachment-inspect"
+                          onClick={() => onInspectDocument?.(draft.documents, idx, null)}
+                        >
+                          <FiFileText aria-hidden="true" />
+                          <span>{doc.name}</span>
+                          <small>{summarizeDocument(doc)}</small>
+                        </button>
+                        <button
+                          type="button"
+                          className="attachment-remove"
+                          aria-label={`Remove ${doc.name}`}
+                          onClick={() =>
+                            setDraft((prev) => ({
+                              ...prev,
+                              documents: prev.documents.filter((_, i) => i !== idx),
+                            }))
+                          }
+                        >
+                          <FiX />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="persona-docs-empty">No persistent knowledge docs attached yet.</p>
+                )}
+                {docError && <p className="attachment-error" role="alert">{docError}</p>}
+              </div>
+
               {formError && <p className="account-error" role="alert">{formError}</p>}
               {statusMessage && <p className="persona-status" role="status">{statusMessage}</p>}
 
