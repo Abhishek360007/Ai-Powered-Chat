@@ -296,10 +296,152 @@ export default function PersonaDialog({
               </div>
             </div>
           ) : (
-            <div className="persona-default-panel">
-              <h3>{creatingNew ? 'New persona' : selectedPersona?.name}</h3>
-              <p>{selectedPersona?.tagline || 'Custom workspace persona.'}</p>
-            </div>
+            <form
+              className="persona-form"
+              onSubmit={(event) => {
+                event.preventDefault();
+                handleSave(false);
+              }}
+            >
+              <div className="persona-form-row">
+                <label>
+                  Persona name
+                  <input
+                    type="text"
+                    required
+                    maxLength={80}
+                    value={draft.name}
+                    placeholder="e.g. API Security Architect"
+                    onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+                  />
+                </label>
+                <label>
+                  Short role / tagline
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={draft.tagline}
+                    placeholder="e.g. Audits Spring auth & SQL safety"
+                    onChange={(event) => setDraft({ ...draft, tagline: event.target.value })}
+                  />
+                </label>
+              </div>
+
+              <label htmlFor="persona-system-prompt">
+                <span className="settings-range-label">
+                  System prompt <output>{draft.systemPrompt.length} / {MAX_PERSONA_SYSTEM_PROMPT}</output>
+                </span>
+                <textarea
+                  id="persona-system-prompt"
+                  rows={4}
+                  maxLength={MAX_PERSONA_SYSTEM_PROMPT}
+                  value={draft.systemPrompt}
+                  placeholder="Describe expertise, tone, output structure, and constraints for this workspace…"
+                  onChange={(event) => setDraft({ ...draft, systemPrompt: event.target.value })}
+                />
+              </label>
+
+              <div className="persona-form-row">
+                <label>
+                  Preferred model
+                  <select
+                    value={catalog?.models.includes(draft.model) ? draft.model : ''}
+                    onChange={(event) => setDraft({ ...draft, model: event.target.value })}
+                  >
+                    <option value="">
+                      {catalog ? `${catalog.defaultModel} (server default)` : 'Server default'}
+                    </option>
+                    {catalog?.models
+                      .filter((model) => model !== catalog.defaultModel)
+                      .map((model) => (
+                        <option key={model} value={model}>{model}</option>
+                      ))}
+                  </select>
+                </label>
+                <label>
+                  Response length
+                  <select
+                    value={draft.maxTokens ?? ''}
+                    onChange={(event) =>
+                      setDraft({
+                        ...draft,
+                        maxTokens: event.target.value ? Number(event.target.value) : null,
+                      })
+                    }
+                  >
+                    {LENGTH_OPTIONS.map(({ value, label }) => (
+                      <option key={value} value={value}>{label}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <label>
+                <span className="settings-range-label">
+                  Temperature
+                  <output>
+                    {draft.temperature == null ? `Server default (${temperatureDisplay.toFixed(1)})` : draft.temperature.toFixed(1)}
+                  </output>
+                </span>
+                <div className="persona-temp-row">
+                  <input
+                    type="range"
+                    min="0"
+                    max="2"
+                    step="0.1"
+                    value={temperatureDisplay}
+                    onChange={(event) => setDraft({ ...draft, temperature: Number(event.target.value) })}
+                  />
+                  {draft.temperature != null && (
+                    <button
+                      type="button"
+                      className="copy-btn"
+                      onClick={() => setDraft({ ...draft, temperature: null })}
+                    >
+                      Use default
+                    </button>
+                  )}
+                </div>
+              </label>
+
+              {formError && <p className="account-error" role="alert">{formError}</p>}
+              {statusMessage && <p className="persona-status" role="status">{statusMessage}</p>}
+
+              <div className="persona-editor-actions">
+                {selectedPersona && !creatingNew && (
+                  <>
+                    <button
+                      type="button"
+                      className="copy-btn"
+                      onClick={() => handleDuplicate(selectedPersona)}
+                    >
+                      <FiCopy aria-hidden="true" />
+                      <span>Duplicate</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="copy-btn persona-delete-btn"
+                      onClick={() => handleDelete(selectedPersona)}
+                    >
+                      <FiTrash2 aria-hidden="true" />
+                      <span>Delete</span>
+                    </button>
+                  </>
+                )}
+                <div className="persona-save-group">
+                  <button type="submit" className="copy-btn">
+                    {creatingNew ? 'Create persona' : 'Save changes'}
+                  </button>
+                  <button
+                    type="button"
+                    className="new-chat"
+                    onClick={() => handleSave(true)}
+                  >
+                    {creatingNew ? 'Create & activate' : 'Save & activate'}
+                  </button>
+                </div>
+              </div>
+            </form>
           )}
         </section>
       </div>
