@@ -54,5 +54,10 @@ public record ChatRequest(
     public record ResponseSettings(
             @Size(max = 200) String model,
             @DecimalMin("0.0") @DecimalMax("2.0") Double temperature,
-            @Min(1) @Max(4096) Integer maxTokens) {}
+            @Min(1) @Max(4096) Integer maxTokens,
+            @Size(max = 4000, message = "System prompt must be at most 4000 characters") String systemPrompt) {
+        public ResponseSettings(String model, Double temperature, Integer maxTokens) {
+            this(model, temperature, maxTokens, null);
+        }
+    }
 }
