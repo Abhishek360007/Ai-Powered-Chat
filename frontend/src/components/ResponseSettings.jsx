@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { FiCpu, FiX } from 'react-icons/fi';
 
-export const DEFAULT_SETTINGS = { model: '', temperature: null, maxTokens: null };
+export const DEFAULT_SETTINGS = { model: '', temperature: null, maxTokens: null, systemPrompt: '' };
 const LENGTHS = [
   { value: '', label: 'Model default' },
   { value: 768, label: 'Short · 768 tokens' },
@@ -27,6 +27,7 @@ export default function ResponseSettings({
   }, []);
 
   const temperature = settings.temperature ?? catalog?.defaultTemperature ?? 0.7;
+  const promptLen = settings.systemPrompt?.length ?? 0;
 
   return (
     <dialog className="account-dialog settings-dialog" ref={dialog} aria-labelledby="settings-title"
@@ -79,6 +80,21 @@ export default function ResponseSettings({
             {LENGTHS.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
           </select>
           <small>A token limit caps generation. Some models also count reasoning tokens.</small>
+        </label>
+        <label htmlFor="settings-system-prompt">
+          <span className="settings-range-label">
+            System prompt <output>{promptLen} / 4000</output>
+          </span>
+          <textarea
+            id="settings-system-prompt"
+            className="settings-system-prompt"
+            rows={3}
+            maxLength={4000}
+            value={settings.systemPrompt ?? ''}
+            placeholder="Optional persona or workspace instructions (leave blank for server default)"
+            onChange={(event) => onChange({ ...settings, systemPrompt: event.target.value })}
+          />
+          <small>Overrides the assistant system instructions for this workspace.</small>
         </label>
       </fieldset>
       {error && <p className="account-error" role="alert">{error} <button className="account-link" onClick={onRetry}>Try again</button></p>}
