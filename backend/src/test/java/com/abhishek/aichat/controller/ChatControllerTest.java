@@ -113,4 +113,36 @@ class ChatControllerTest {
 
         verify(chatService).clear("abc-123");
     }
+
+    @Test
+    void routesCustomPersonaSystemPromptThroughConfiguredChat() throws Exception {
+        when(chatService.chatConfigured(any(ChatRequest.class)))
+                .thenReturn(new ChatResponse("abc-123", "Persona reply.", Instant.now()));
+
+        mockMvc.perform(post("/api/chat")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "message": "Review my controller",
+                                  "settings": {
+                                    "temperature": 0.2,
+                                    "systemPrompt": "You are a Spring Boot reviewer."
+                                  }
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.reply").value("Persona reply."));
+
+        verify(chatService).chatConfigured(any(ChatRequest.class));
+    }
+
+    @Test
+    void rejectsOversizedPersonaSystemPrompt() throws Exception {
+        String tooLong = "x".repeat(4001);
+        mockMvc.perform(post("/api/chat")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"message\":\"Hi\",\"settings\":{\"systemPrompt\":\"" + tooLong + "\"}}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("System prompt must be at most 4000 characters"));
+    }
 }
