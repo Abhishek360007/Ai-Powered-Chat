@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ChatServiceTest {
@@ -54,5 +55,24 @@ class ChatServiceTest {
     void returnsOriginalMessageWhenNoDocumentsAttached() {
         var request = new ChatRequest("Hello", "conv-1", null, null, null);
         assertEquals("Hello", ChatService.messageWithDocuments(request));
+    }
+
+    @Test
+    void resolvesTrimmedPersonaSystemPromptOrNullWhenBlank() {
+        var blankRequest = new ChatRequest(
+                "Hello",
+                "conv-1",
+                null,
+                new ChatRequest.ResponseSettings(null, 0.3, null, "   "),
+                null);
+        assertNull(ChatService.resolveCustomSystemPrompt(blankRequest));
+
+        var personaRequest = new ChatRequest(
+                "Review this",
+                "conv-1",
+                null,
+                new ChatRequest.ResponseSettings(null, 0.2, 1024, "  You are a strict Java reviewer.  "),
+                null);
+        assertEquals("You are a strict Java reviewer.", ChatService.resolveCustomSystemPrompt(personaRequest));
     }
 }
