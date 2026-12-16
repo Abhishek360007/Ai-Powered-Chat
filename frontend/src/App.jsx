@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { FiArrowUpRight, FiBookOpen, FiColumns, FiList, FiLock, FiMenu, FiMoon, FiPenTool, FiShare2, FiShield, FiSliders, FiSun, FiUser, FiX } from 'react-icons/fi';
+import { FiArrowUpRight, FiBookOpen, FiColumns, FiCpu, FiList, FiLock, FiMenu, FiMoon, FiPenTool, FiPlus, FiShare2, FiShield, FiSliders, FiSun, FiUser, FiX } from 'react-icons/fi';
 import Sidebar from './components/Sidebar.jsx';
 import MessageList from './components/MessageList.jsx';
 import Composer from './components/Composer.jsx';
@@ -12,6 +12,7 @@ import ShareDialog from './components/ShareDialog.jsx';
 import SharedChatView from './components/SharedChatView.jsx';
 import PromptLibraryDialog from './components/PromptLibraryDialog.jsx';
 import PrivacyDialog from './components/PrivacyDialog.jsx';
+import PersonaDialog from './components/PersonaDialog.jsx';
 import {
   clearLocalHistoryStorage,
   getLocalHistorySummary,
@@ -21,6 +22,8 @@ import {
 } from './useConversations.js';
 import { usePromptLibrary } from './usePromptLibrary.js';
 import { extractTemplateVariables } from './promptLibrary.js';
+import { usePersonas } from './usePersonas.js';
+import { mergePersonaDocuments } from './personas.js';
 import { useHistorySync } from './useHistorySync.js';
 import { accountRequest, fetchModelSettings, streamChat, clearConversation, revokeShareLink } from './api.js';
 import { downloadConversation, parseConversationImport } from './conversationExport.js';
@@ -167,9 +170,21 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
   const [showStudyMode, setShowStudyMode] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const [showPrivacy, setShowPrivacy] = useState(false);
+  const [showPersonas, setShowPersonas] = useState(false);
   const [promptLibraryState, setPromptLibraryState] = useState(null);
   const [viewerState, setViewerState] = useState(null);
   const promptLib = usePromptLibrary();
+  const {
+    personas,
+    activePersona,
+    activePersonaId,
+    selectPersona,
+    addPersona,
+    updatePersona,
+    duplicatePersona,
+    deletePersona,
+    restoreStarters: restoreStarterPersonasList,
+  } = usePersonas();
   const [compareMode, setCompareMode] = useState(false);
   const [compareModels, setCompareModels] = useState(['', '']);
   const [compareTemps, setCompareTemps] = useState([0.2, 0.8]);
@@ -236,6 +251,34 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
           : m,
       ),
     );
+  };
+
+  const applyPersonaToSettings = (persona) => {
+    if (!persona) return;
+    setSettings({
+      model: persona.model ?? '',
+      temperature: persona.temperature ?? null,
+      maxTokens: persona.maxTokens ?? null,
+      systemPrompt: persona.systemPrompt ?? '',
+    });
+  };
+
+  const handleSelectPersona = (personaId) => {
+    selectPersona(personaId);
+    const chosen = personas.find((p) => p.id === personaId);
+    if (chosen) applyPersonaToSettings(chosen);
+  };
+
+  const handleAddPersona = (draftPersona) => {
+    const created = addPersona(draftPersona);
+    if (created) applyPersonaToSettings(created);
+    return created;
+  };
+
+  const handleUpdatePersona = (id, patch) => {
+    const updated = updatePersona(id, patch);
+    if (id === activePersonaId && updated) applyPersonaToSettings(updated);
+    return updated;
   };
 
   const send = async (text, promptIndex = active.messages.length, attachedDocuments) => {
