@@ -646,7 +646,21 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
             <FiMenu />
           </button>
           <div className="chat-location">
-            <span className="location-label">Workspace</span>
+            <button
+              type="button"
+              className="workspace-persona-btn"
+              onClick={() => setShowPersonas(true)}
+              title="Switch AI persona or manage workspaces"
+              aria-label={`Active workspace persona: ${activePersona?.name || 'Default Nova'}`}
+            >
+              <FiCpu aria-hidden="true" />
+              <span className="location-label">{activePersona?.name || 'Default Nova'}</span>
+              {activePersona?.documents?.length > 0 && (
+                <span className="workspace-doc-count" title="Default knowledge docs attached">
+                  {activePersona.documents.length}
+                </span>
+              )}
+            </button>
             <span className="location-divider" aria-hidden="true">/</span>
             {empty ? <span className="chat-title">{active.title}</span> : <h1 className="chat-title">{active.title}</h1>}
           </div>
@@ -747,6 +761,8 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
             }}
             onInspectDocument={(documents, documentIndex = 0, sectionRef = null) =>
               setViewerState({ documents, documentIndex, sectionRef })}
+            activePersona={activePersona}
+            onOpenPersonas={() => setShowPersonas(true)}
             contextDocuments={[...active.messages].reverse()
               .find((message) => message.role === 'user' && message.documents?.length)?.documents ?? []} />
           {empty && <section className="starters" aria-labelledby="starter-heading">
@@ -763,6 +779,32 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
                 </button>
               ))}
             </div>
+            <div className="persona-quick-bar" aria-label="Workspace personas">
+              <span className="persona-quick-label">Workspace:</span>
+              {personas.slice(0, 5).map((persona) => (
+                <button
+                  key={persona.id}
+                  type="button"
+                  className={`persona-quick-chip${activePersonaId === persona.id ? ' active' : ''}`}
+                  aria-pressed={activePersonaId === persona.id}
+                  disabled={streaming}
+                  onClick={() => handleSelectPersona(persona.id)}
+                  title={persona.tagline || persona.name}
+                >
+                  <span>{persona.name}</span>
+                  {persona.documents?.length > 0 && <small>{persona.documents.length}</small>}
+                </button>
+              ))}
+              <button
+                type="button"
+                className="persona-quick-chip persona-quick-manage"
+                disabled={streaming}
+                onClick={() => setShowPersonas(true)}
+              >
+                <FiPlus aria-hidden="true" />
+                <span>Manage personas</span>
+              </button>
+            </div>
           </section>}
         </div>
       </main>
@@ -770,10 +812,29 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
         {streamAnnouncement}
       </div>
       {showSettings && <ResponseSettings catalog={catalog} settings={settings} onChange={setSettings}
+        activePersona={activePersona}
+        onOpenPersonas={() => {
+          setShowSettings(false);
+          setShowPersonas(true);
+        }}
         onClose={() => setShowSettings(false)} error={catalogError} onRetry={() => {
           setCatalogError('');
           setCatalogAttempt((attempt) => attempt + 1);
         }} />}
+      {showPersonas && <PersonaDialog
+        personas={personas}
+        activePersonaId={activePersonaId}
+        catalog={catalog}
+        onSelectPersona={handleSelectPersona}
+        onAddPersona={handleAddPersona}
+        onUpdatePersona={handleUpdatePersona}
+        onDeletePersona={deletePersona}
+        onDuplicatePersona={duplicatePersona}
+        onRestoreStarters={restoreStarterPersonasList}
+        onInspectDocument={(documents, documentIndex = 0, sectionRef = null) =>
+          setViewerState({ documents, documentIndex, sectionRef })}
+        onClose={() => setShowPersonas(false)}
+      />}
       {showStudyMode && <StudyMode
         messages={active.messages}
         documents={[...active.messages].reverse()
