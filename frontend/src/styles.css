@@ -2749,6 +2749,124 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, [tabindex="0"
   border-style: dashed;
 }
 
+.persona-dialog {
+  width: min(900px, calc(100% - 28px));
+  max-height: min(90vh, 780px);
+  overflow: hidden;
+}
+
+.persona-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.persona-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.persona-new-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  font-size: 13px;
+}
+
+.persona-layout {
+  display: grid;
+  grid-template-columns: 270px minmax(0, 1fr);
+  gap: 16px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.persona-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.persona-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.persona-card.selected {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+}
+
+.persona-card-select {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.persona-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  font-size: 13.5px;
+}
+
+.persona-active-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.persona-card-tagline {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.persona-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.persona-card-meta span {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--wash);
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.persona-use-btn {
+  align-self: flex-start;
+  border: 1px solid var(--border);
+}
+
 @keyframes arrive {
   from { opacity: 0; transform: translateY(5px); }
   to { opacity: 1; transform: none; }
