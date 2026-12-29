@@ -1,0 +1,70 @@
+﻿export const ROOT_BRANCH_ANCHOR = '__root__';
+
+function clearPendingFlags(message) {
+  if (!message || typeof message !== 'object') return message;
+  return {
+    ...message,
+    pending: false,
+    ...(message.comparison
+      ? {
+          comparison: {
+            ...message.comparison,
+            branches: (message.comparison.branches ?? []).map((branch) => ({ ...branch, pending: false })),
+          },
+        }
+      : {}),
+  };
+}
+
+/** Returns the parent message ID acting as anchor for branches starting at splitIndex. */
+export function getBranchAnchorId(messages = [], splitIndex = 0) {
+  if (splitIndex <= 0) return ROOT_BRANCH_ANCHOR;
+  return messages[splitIndex - 1]?.id ?? ROOT_BRANCH_ANCHOR;
+}
+
+/** Returns branch switcher metadata for message at `index`, or null when unbranched. */
+export function getBranchMetaForIndex(branches, messages = [], index = 0) {
+  if (!branches || typeof branches !== 'object') return null;
+  const anchorId = getBranchAnchorId(messages, index);
+  const entry = branches[anchorId];
+  if (!entry || !Array.isArray(entry.tails) || entry.tails.length <= 1) {
+    return null;
+  }
+  const total = entry.tails.length;
+  const activeIndex = Math.min(Math.max(entry.activeIndex ?? 0, 0), total - 1);
+  return {
+    anchorId,
+    splitIndex: index,
+    activeIndex,
+    total,
+  };
+}
+
+/** Clones messages up through `throughIndex` into an independent sidebar conversation fork. */
+export function createForkedConversation(sourceConversation, throughIndex) {
+  if (!sourceConversation?.messages?.length) return null;
+  const clamped = Math.min(Math.max(throughIndex, 0), sourceConversation.messages.length - 1);
+  const clonedMessages = sourceConversation.messages
+    .slice(0, clamped + 1)
+    .map((m) => ({
+      ...clearPendingFlags(m),
+      id: crypto.randomUUID(),
+    }));
+  const cleanTitle = (sourceConversation.title || 'New chat').replace(/\s+\(Fork(?:\s+\d+)?\)$/, '');
+  const title = `${cleanTitle} (Fork)`;
+  const forkedAtMessage = sourceConversation.messages[clamped];
+
+  return {
+    id: crypto.randomUUID(),
+    title,
+    messages: clonedMessages,
+    updatedAt: Date.now(),
+    pinned: false,
+    archived: false,
+    forkedFrom: {
+      conversationId: sourceConversation.id,
+      title: sourceConversation.title || 'New chat',
+      messageId: forkedAtMessage?.id ?? null,
+    },
+  };
+}
