@@ -136,5 +136,10 @@ export function switchConversationBranch(conversation, splitIndex, targetBranchI
 
   const nextTails = entry.tails.map((tail) => [...tail]);
   nextTails[prevIndex] = messages.slice(boundedSplit);
-  return conversation;
+  const targetTail = nextTails[nextIndex] ?? [];
+
+  return {
+    ...conversation,
+    messages: [...messages.slice(0, boundedSplit), ...targetTail],
+  };
 }
