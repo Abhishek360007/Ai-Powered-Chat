@@ -81,3 +81,19 @@ export function sanitizeConversationBranches(branches) {
   }
   return Object.keys(cleaned).length > 0 ? cleaned : undefined;
 }
+
+export function archiveAndStartBranch(conversation, splitIndex, replacementTail = []) {
+  if (!conversation) return conversation;
+  const messages = conversation.messages ?? [];
+  const boundedSplit = Math.min(Math.max(splitIndex, 0), messages.length);
+  const currentTail = messages.slice(boundedSplit);
+
+  if (currentTail.length === 0) {
+    return {
+      ...conversation,
+      messages: [...messages.slice(0, boundedSplit), ...replacementTail],
+    };
+  }
+
+  return conversation;
+}
