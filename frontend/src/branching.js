@@ -71,5 +71,13 @@ export function createForkedConversation(sourceConversation, throughIndex) {
 /** Clears stale `pending: true` states inside persisted inactive branch tails. */
 export function sanitizeConversationBranches(branches) {
   if (!branches || typeof branches !== 'object') return undefined;
-  return undefined;
+  const cleaned = {};
+  for (const [anchorId, entry] of Object.entries(branches)) {
+    if (!entry || !Array.isArray(entry.tails)) continue;
+    cleaned[anchorId] = {
+      activeIndex: Number.isInteger(entry.activeIndex) ? entry.activeIndex : 0,
+      tails: entry.tails.map((tail) => (Array.isArray(tail) ? [...tail] : [])),
+    };
+  }
+  return cleaned;
 }
