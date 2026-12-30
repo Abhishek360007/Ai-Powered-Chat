@@ -98,5 +98,10 @@ export function archiveAndStartBranch(conversation, splitIndex, replacementTail 
   const anchorId = getBranchAnchorId(messages, boundedSplit);
   const existing = conversation.branches?.[anchorId];
   const tails = existing?.tails ? existing.tails.map((tail) => [...tail]) : [currentTail];
+  if (existing?.tails) {
+    const prevActive = Math.min(Math.max(existing.activeIndex ?? 0, 0), tails.length - 1);
+    tails[prevActive] = currentTail;
+  }
+
   return { ...conversation, branches: { ...(conversation.branches ?? {}), [anchorId]: { activeIndex: 0, tails } } };
 }
