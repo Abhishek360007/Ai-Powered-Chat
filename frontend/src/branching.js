@@ -125,5 +125,13 @@ export function switchConversationBranch(conversation, splitIndex, targetBranchI
   const boundedSplit = Math.min(Math.max(splitIndex, 0), messages.length);
   const anchorId = getBranchAnchorId(messages, boundedSplit);
   const entry = conversation.branches[anchorId];
-  return entry ? conversation : conversation;
+  if (!entry || !Array.isArray(entry.tails) || entry.tails.length <= 1) {
+    return conversation;
+  }
+
+  const total = entry.tails.length;
+  const nextIndex = Math.min(Math.max(targetBranchIndex, 0), total - 1);
+  const prevIndex = Math.min(Math.max(entry.activeIndex ?? 0, 0), total - 1);
+  if (nextIndex === prevIndex) return conversation;
+  return conversation;
 }
