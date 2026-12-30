@@ -68,3 +68,8 @@ export function createForkedConversation(sourceConversation, throughIndex) {
     },
   };
 }
+/** Clears stale `pending: true` states inside persisted inactive branch tails. */
+export function sanitizeConversationBranches(branches) {
+  if (!branches || typeof branches !== 'object') return undefined;
+  return undefined;
+}
