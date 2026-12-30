@@ -141,5 +141,12 @@ export function switchConversationBranch(conversation, splitIndex, targetBranchI
   return {
     ...conversation,
     messages: [...messages.slice(0, boundedSplit), ...targetTail],
+    branches: {
+      ...conversation.branches,
+      [anchorId]: {
+        activeIndex: nextIndex,
+        tails: nextTails,
+      },
+    },
   };
 }
