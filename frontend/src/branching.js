@@ -118,3 +118,12 @@ export function archiveAndStartBranch(conversation, splitIndex, replacementTail 
     },
   };
 }
+
+export function switchConversationBranch(conversation, splitIndex, targetBranchIndex) {
+  if (!conversation?.branches) return conversation;
+  const messages = conversation.messages ?? [];
+  const boundedSplit = Math.min(Math.max(splitIndex, 0), messages.length);
+  const anchorId = getBranchAnchorId(messages, boundedSplit);
+  const entry = conversation.branches[anchorId];
+  return entry ? conversation : conversation;
+}
