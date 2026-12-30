@@ -1,4 +1,4 @@
-﻿export const ROOT_BRANCH_ANCHOR = '__root__';
+export const ROOT_BRANCH_ANCHOR = '__root__';
 
 function clearPendingFlags(message) {
   if (!message || typeof message !== 'object') return message;
@@ -68,6 +68,7 @@ export function createForkedConversation(sourceConversation, throughIndex) {
     },
   };
 }
+
 /** Clears stale `pending: true` states inside persisted inactive branch tails. */
 export function sanitizeConversationBranches(branches) {
   if (!branches || typeof branches !== 'object') return undefined;
@@ -82,6 +83,9 @@ export function sanitizeConversationBranches(branches) {
   return Object.keys(cleaned).length > 0 ? cleaned : undefined;
 }
 
+/**
+ * Losslessly archives the existing tail starting at `splitIndex` before activating `replacementTail`.
+ */
 export function archiveAndStartBranch(conversation, splitIndex, replacementTail = []) {
   if (!conversation) return conversation;
   const messages = conversation.messages ?? [];
@@ -119,6 +123,9 @@ export function archiveAndStartBranch(conversation, splitIndex, replacementTail 
   };
 }
 
+/**
+ * Saves the current live tail at `splitIndex` and restores the requested sibling branch tail.
+ */
 export function switchConversationBranch(conversation, splitIndex, targetBranchIndex) {
   if (!conversation?.branches) return conversation;
   const messages = conversation.messages ?? [];
