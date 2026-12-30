@@ -95,5 +95,8 @@ export function archiveAndStartBranch(conversation, splitIndex, replacementTail 
     };
   }
 
-  return conversation;
+  const anchorId = getBranchAnchorId(messages, boundedSplit);
+  const existing = conversation.branches?.[anchorId];
+  const tails = existing?.tails ? existing.tails.map((tail) => [...tail]) : [currentTail];
+  return { ...conversation, branches: { ...(conversation.branches ?? {}), [anchorId]: { activeIndex: 0, tails } } };
 }
