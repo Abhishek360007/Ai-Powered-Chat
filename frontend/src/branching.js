@@ -103,5 +103,18 @@ export function archiveAndStartBranch(conversation, splitIndex, replacementTail 
     tails[prevActive] = currentTail;
   }
 
-  return { ...conversation, branches: { ...(conversation.branches ?? {}), [anchorId]: { activeIndex: 0, tails } } };
+  const nextActiveIndex = tails.length;
+  tails.push(replacementTail);
+
+  return {
+    ...conversation,
+    messages: [...messages.slice(0, boundedSplit), ...replacementTail],
+    branches: {
+      ...(conversation.branches ?? {}),
+      [anchorId]: {
+        activeIndex: nextActiveIndex,
+        tails,
+      },
+    },
+  };
 }
