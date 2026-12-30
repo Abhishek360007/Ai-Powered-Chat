@@ -76,8 +76,8 @@ export function sanitizeConversationBranches(branches) {
     if (!entry || !Array.isArray(entry.tails)) continue;
     cleaned[anchorId] = {
       activeIndex: Number.isInteger(entry.activeIndex) ? entry.activeIndex : 0,
-      tails: entry.tails.map((tail) => (Array.isArray(tail) ? [...tail] : [])),
+      tails: entry.tails.map((tail) => (Array.isArray(tail) ? tail.map(clearPendingFlags) : [])),
     };
   }
-  return cleaned;
+  return Object.keys(cleaned).length > 0 ? cleaned : undefined;
 }
