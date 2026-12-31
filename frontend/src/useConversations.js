@@ -25,6 +25,7 @@ export function loadLocalConversations() {
         ...c,
         pinned: Boolean(c.pinned),
         archived: Boolean(c.archived),
+        ...(c.branches ? { branches: sanitizeConversationBranches(c.branches) } : {}),
         messages: c.messages.map((m) => ({
           ...m,
           pending: false,
