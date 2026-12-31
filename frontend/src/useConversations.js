@@ -7,6 +7,16 @@ import {
 const STORAGE_KEY = 'nova.conversations.v1';
 
 function newConversation() {
+  const startBranch = useCallback((id, splitIndex, replacementTail) => {
+    setConversations((list) =>
+      list.map((c) => {
+        if (c.id !== id) return c;
+        const branched = archiveAndStartBranch(c, splitIndex, replacementTail);
+        return { ...branched, updatedAt: Date.now() };
+      }),
+    );
+  }, []);
+
   return {
     id: crypto.randomUUID(),
     title: 'New chat',
