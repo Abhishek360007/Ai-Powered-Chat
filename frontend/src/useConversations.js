@@ -223,6 +223,7 @@ export function useConversations(accountHistory) {
     clearAllConversations,
     updateMessages,
     startBranch,
+    switchBranch,
   };
 }
 
