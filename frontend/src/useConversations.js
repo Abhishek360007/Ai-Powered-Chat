@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   archiveAndStartBranch,
   sanitizeConversationBranches,
+  switchConversationBranch,
 } from './branching.js';
 
 const STORAGE_KEY = 'nova.conversations.v1';
@@ -21,6 +22,12 @@ function newConversation() {
           return { ...branched, title, updatedAt: Date.now() };
         })
         .sort((a, b) => b.updatedAt - a.updatedAt),
+    );
+  }, []);
+
+  const switchBranch = useCallback((id, splitIndex, targetBranchIndex) => {
+    setConversations((list) =>
+      list.map((c) => (c.id === id ? switchConversationBranch(c, splitIndex, targetBranchIndex) : c)),
     );
   }, []);
 
