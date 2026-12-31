@@ -9,38 +9,6 @@ import {
 const STORAGE_KEY = 'nova.conversations.v1';
 
 function newConversation() {
-  const startBranch = useCallback((id, splitIndex, replacementTail) => {
-    setConversations((list) =>
-      list
-        .map((c) => {
-          if (c.id !== id) return c;
-          const branched = archiveAndStartBranch(c, splitIndex, replacementTail);
-          const firstUser = branched.messages.find((m) => m.role === 'user');
-          const title =
-            branched.title === 'New chat' && firstUser
-              ? firstUser.content.slice(0, 48) + (firstUser.content.length > 48 ? '…' : '')
-              : branched.title;
-          return { ...branched, title, updatedAt: Date.now() };
-        })
-        .sort((a, b) => b.updatedAt - a.updatedAt),
-    );
-  }, []);
-
-  const switchBranch = useCallback((id, splitIndex, targetBranchIndex) => {
-    setConversations((list) =>
-      list.map((c) => (c.id === id ? switchConversationBranch(c, splitIndex, targetBranchIndex) : c)),
-    );
-  }, []);
-
-  const forkConversation = useCallback((sourceId, throughIndex) => {
-    const source = conversations.find((c) => c.id === sourceId);
-    const forked = createForkedConversation(source, throughIndex);
-    if (!forked) return null;
-    setConversations((list) => [forked, ...list]);
-    setActiveId(forked.id);
-    return forked;
-  }, [conversations]);
-
   return {
     id: crypto.randomUUID(),
     title: 'New chat',
@@ -216,6 +184,41 @@ export function useConversations(accountHistory) {
         .sort((a, b) => b.updatedAt - a.updatedAt),
     );
   }, []);
+
+  /** Losslessly archives existing messages from splitIndex onward and starts a sibling branch. */
+  const startBranch = useCallback((id, splitIndex, replacementTail) => {
+    setConversations((list) =>
+      list
+        .map((c) => {
+          if (c.id !== id) return c;
+          const branched = archiveAndStartBranch(c, splitIndex, replacementTail);
+          const firstUser = branched.messages.find((m) => m.role === 'user');
+          const title =
+            branched.title === 'New chat' && firstUser
+              ? firstUser.content.slice(0, 48) + (firstUser.content.length > 48 ? '…' : '')
+              : branched.title;
+          return { ...branched, title, updatedAt: Date.now() };
+        })
+        .sort((a, b) => b.updatedAt - a.updatedAt),
+    );
+  }, []);
+
+  /** Switches active conversation thread between saved sibling branches at splitIndex. */
+  const switchBranch = useCallback((id, splitIndex, targetBranchIndex) => {
+    setConversations((list) =>
+      list.map((c) => (c.id === id ? switchConversationBranch(c, splitIndex, targetBranchIndex) : c)),
+    );
+  }, []);
+
+  /** Forks a conversation up through a chosen message into a new standalone sidebar thread. */
+  const forkConversation = useCallback((sourceId, throughIndex) => {
+    const source = conversations.find((c) => c.id === sourceId);
+    const forked = createForkedConversation(source, throughIndex);
+    if (!forked) return null;
+    setConversations((list) => [forked, ...list]);
+    setActiveId(forked.id);
+    return forked;
+  }, [conversations]);
 
   return {
     conversations,
