@@ -215,6 +215,7 @@ export function useConversations(accountHistory) {
     copyLocalConversations,
     clearAllConversations,
     updateMessages,
+    startBranch,
   };
 }
 
