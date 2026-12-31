@@ -32,6 +32,15 @@ function newConversation() {
     );
   }, []);
 
+  const forkConversation = useCallback((sourceId, throughIndex) => {
+    const source = conversations.find((c) => c.id === sourceId);
+    const forked = createForkedConversation(source, throughIndex);
+    if (!forked) return null;
+    setConversations((list) => [forked, ...list]);
+    setActiveId(forked.id);
+    return forked;
+  }, [conversations]);
+
   return {
     id: crypto.randomUUID(),
     title: 'New chat',
