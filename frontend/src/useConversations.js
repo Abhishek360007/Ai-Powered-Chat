@@ -234,6 +234,7 @@ export function useConversations(accountHistory) {
     updateMessages,
     startBranch,
     switchBranch,
+    forkConversation,
   };
 }
 
