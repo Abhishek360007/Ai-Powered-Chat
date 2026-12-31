@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
+import {
+  sanitizeConversationBranches,
+} from './branching.js';
 
 const STORAGE_KEY = 'nova.conversations.v1';
 
