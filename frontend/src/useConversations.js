@@ -9,11 +9,18 @@ const STORAGE_KEY = 'nova.conversations.v1';
 function newConversation() {
   const startBranch = useCallback((id, splitIndex, replacementTail) => {
     setConversations((list) =>
-      list.map((c) => {
-        if (c.id !== id) return c;
-        const branched = archiveAndStartBranch(c, splitIndex, replacementTail);
-        return { ...branched, updatedAt: Date.now() };
-      }),
+      list
+        .map((c) => {
+          if (c.id !== id) return c;
+          const branched = archiveAndStartBranch(c, splitIndex, replacementTail);
+          const firstUser = branched.messages.find((m) => m.role === 'user');
+          const title =
+            branched.title === 'New chat' && firstUser
+              ? firstUser.content.slice(0, 48) + (firstUser.content.length > 48 ? '…' : '')
+              : branched.title;
+          return { ...branched, title, updatedAt: Date.now() };
+        })
+        .sort((a, b) => b.updatedAt - a.updatedAt),
     );
   }, []);
 
