@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  archiveAndStartBranch,
   sanitizeConversationBranches,
 } from './branching.js';
 
