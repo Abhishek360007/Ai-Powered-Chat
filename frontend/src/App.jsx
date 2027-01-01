@@ -323,17 +323,19 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
     streamTextBuffer.current = '';
 
     const pushBranchMessages = (assistantMessage) => {
-      const replacementTail = [
-        {
-          id: isRegen ? crypto.randomUUID() : (oldPrompt?.id ?? crypto.randomUUID()),
-          role: 'user',
-          content: text,
-          documents,
-          createdAt: isRegen ? Date.now() : (oldPrompt?.createdAt ?? Date.now()),
-        },
-        assistantMessage,
-      ];
-      updateMessages(conversationId, (messages) => [...messages.slice(0, promptIndex), ...replacementTail]);
+      const replacementTail = isRegen && regenerateOnly
+        ? [assistantMessage]
+        : [
+            {
+              id: isRegen ? crypto.randomUUID() : (oldPrompt?.id ?? crypto.randomUUID()),
+              role: 'user',
+              content: text,
+              documents,
+              createdAt: isRegen ? Date.now() : (oldPrompt?.createdAt ?? Date.now()),
+            },
+            assistantMessage,
+          ];
+      updateMessages(conversationId, (messages) => [...messages.slice(0, branchSplit), ...replacementTail]);
     };
 
     if (useComparison) {
