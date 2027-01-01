@@ -435,12 +435,14 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
       return;
     }
 
-    updateMessages(conversationId, (messages) => [
-      ...messages.slice(0, promptIndex),
-      { id: oldPrompt?.id ?? crypto.randomUUID(), role: 'user', content: text,
-        documents, createdAt: oldPrompt?.createdAt ?? Date.now() },
-      { id: replyId, role: 'assistant', content: '', createdAt: Date.now(), pending: true, ...(retrieval ? { retrieval } : {}) },
-    ]);
+    pushBranchMessages({
+      id: replyId,
+      role: 'assistant',
+      content: '',
+      createdAt: Date.now(),
+      pending: true,
+      ...(retrieval ? { retrieval } : {}),
+    });
 
     const patchReply = (patch) =>
       updateMessages(conversationId, (messages) =>
