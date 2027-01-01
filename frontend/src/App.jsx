@@ -322,6 +322,15 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
     setStreamAnnouncement(useComparison ? 'Comparing two models.' : 'Nova is responding.');
     streamTextBuffer.current = '';
 
+    const pushBranchMessages = (assistantMessage) => {
+      updateMessages(conversationId, (messages) => [
+        ...messages.slice(0, promptIndex),
+        { id: oldPrompt?.id ?? crypto.randomUUID(), role: 'user', content: text,
+          documents, createdAt: oldPrompt?.createdAt ?? Date.now() },
+        assistantMessage,
+      ]);
+    };
+
     if (useComparison) {
       const modelsPair = !compareMode && oldReply?.comparison?.models?.length === 2
         ? oldReply.comparison.models
