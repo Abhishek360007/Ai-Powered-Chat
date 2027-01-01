@@ -282,7 +282,7 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
     return updated;
   };
 
-  const send = async (text, promptIndex = active.messages.length, attachedDocuments) => {
+  const send = async (text, promptIndex = active.messages.length, attachedDocuments, regenerateOnly = false) => {
     if (abortRef.current) return;
     const conversationId = active.id;
     const replyId = crypto.randomUUID();
