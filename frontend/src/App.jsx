@@ -502,7 +502,7 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
     if (text !== undefined) {
       void send(text, index, undefined, false);
     } else {
-      void send(prompt.content, index);
+      void send(prompt.content, index, undefined, true);
     }
     return true;
   };
