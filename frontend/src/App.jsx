@@ -157,6 +157,7 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
     copyLocalConversations,
     clearAllConversations,
     updateMessages,
+    startBranch,
   } = useConversations(account?.history);
   const [streaming, setStreaming] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
