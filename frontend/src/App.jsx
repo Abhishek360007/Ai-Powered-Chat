@@ -336,7 +336,6 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
             assistantMessage,
           ];
 
-      // Preserve prior turns in branch history before updating live messages.
       if (isRegen) {
         startBranch(conversationId, branchSplit, replacementTail);
       } else {
