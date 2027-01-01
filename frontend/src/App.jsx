@@ -750,8 +750,10 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
           {empty && <div className="welcome">
             <h1>What are you<br /><em>working on?</em></h1>
           </div>}
-          {!empty && <MessageList key={active.id} messages={active.messages} onEdit={regenerate}
-            onRegenerate={(index) => regenerate(index - 1)} disabled={streaming}
+          {!empty && <MessageList key={active.id} messages={active.messages}
+            onEdit={regenerate}
+            onRegenerate={(index) => regenerate(index - 1)}
+            disabled={streaming}
             onPreferBranch={preferBranch}
             onSaveAiSummary={saveAiSummary}
             onSavePrompt={(content) => setPromptLibraryState({ initialDraft: { title: '', category: 'General', content } })}
