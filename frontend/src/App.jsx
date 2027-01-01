@@ -323,12 +323,12 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
     streamTextBuffer.current = '';
 
     const pushBranchMessages = (assistantMessage) => {
-      updateMessages(conversationId, (messages) => [
-        ...messages.slice(0, promptIndex),
+      const replacementTail = [
         { id: oldPrompt?.id ?? crypto.randomUUID(), role: 'user', content: text,
           documents, createdAt: oldPrompt?.createdAt ?? Date.now() },
         assistantMessage,
-      ]);
+      ];
+      updateMessages(conversationId, (messages) => [...messages.slice(0, promptIndex), ...replacementTail]);
     };
 
     if (useComparison) {
