@@ -324,8 +324,13 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
 
     const pushBranchMessages = (assistantMessage) => {
       const replacementTail = [
-        { id: oldPrompt?.id ?? crypto.randomUUID(), role: 'user', content: text,
-          documents, createdAt: oldPrompt?.createdAt ?? Date.now() },
+        {
+          id: oldPrompt?.id ?? crypto.randomUUID(),
+          role: 'user',
+          content: text,
+          documents,
+          createdAt: isRegen ? Date.now() : (oldPrompt?.createdAt ?? Date.now()),
+        },
         assistantMessage,
       ];
       updateMessages(conversationId, (messages) => [...messages.slice(0, promptIndex), ...replacementTail]);
