@@ -495,12 +495,15 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
   const regenerate = (index, text) => {
     const prompt = active.messages[index];
     if (abortRef.current || prompt?.role !== 'user') return false;
-    const isPromptEdit = text !== undefined;
     const reply = active.messages[index + 1];
     const firstLaterMessage = index + (reply?.role === 'assistant' ? 2 : 1);
-    if (!isPromptEdit && firstLaterMessage < active.messages.length &&
+    if (text === undefined && firstLaterMessage < active.messages.length &&
       !window.confirm('Regenerate this reply and remove the messages that follow it?')) return false;
-    void send(text ?? prompt.content, index);
+    if (text !== undefined) {
+      void send(text, index, undefined, false);
+    } else {
+      void send(prompt.content, index);
+    }
     return true;
   };
 
