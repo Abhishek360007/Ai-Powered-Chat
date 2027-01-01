@@ -336,10 +336,10 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
             assistantMessage,
           ];
 
-      if (!isRegen) {
-        updateMessages(conversationId, (messages) => [...messages, ...replacementTail]);
+      if (isRegen) {
+        startBranch(conversationId, branchSplit, replacementTail);
       } else {
-        updateMessages(conversationId, (messages) => [...messages.slice(0, branchSplit), ...replacementTail]);
+        updateMessages(conversationId, (messages) => [...messages, ...replacementTail]);
       }
     };
 
