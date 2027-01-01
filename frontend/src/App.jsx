@@ -325,7 +325,7 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
     const pushBranchMessages = (assistantMessage) => {
       const replacementTail = [
         {
-          id: oldPrompt?.id ?? crypto.randomUUID(),
+          id: isRegen ? crypto.randomUUID() : (oldPrompt?.id ?? crypto.randomUUID()),
           role: 'user',
           content: text,
           documents,
