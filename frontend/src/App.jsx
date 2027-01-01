@@ -346,24 +346,19 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
         durationMs: null,
       }));
 
-      updateMessages(conversationId, (messages) => [
-        ...messages.slice(0, promptIndex),
-        { id: oldPrompt?.id ?? crypto.randomUUID(), role: 'user', content: text,
-          documents, createdAt: oldPrompt?.createdAt ?? Date.now() },
-        {
-          id: replyId,
-          role: 'assistant',
-          content: '',
-          createdAt: Date.now(),
-          pending: true,
-          ...(retrieval ? { retrieval } : {}),
-          comparison: {
-            models: modelsPair,
-            preferredIndex: 0,
-            branches: initialBranches,
-          },
+      pushBranchMessages({
+        id: replyId,
+        role: 'assistant',
+        content: '',
+        createdAt: Date.now(),
+        pending: true,
+        ...(retrieval ? { retrieval } : {}),
+        comparison: {
+          models: modelsPair,
+          preferredIndex: 0,
+          branches: initialBranches,
         },
-      ]);
+      });
 
       const patchBranch = (branchIndex, patch) => {
         updateMessages(conversationId, (messages) =>
