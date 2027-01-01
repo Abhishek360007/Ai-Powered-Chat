@@ -495,7 +495,6 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
   const regenerate = (index, text) => {
     const prompt = active.messages[index];
     if (abortRef.current || prompt?.role !== 'user') return false;
-    const reply = active.messages[index + 1];
     if (text !== undefined) {
       void send(text, index, undefined, false);
     } else {
