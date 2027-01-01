@@ -335,7 +335,12 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
             },
             assistantMessage,
           ];
-      updateMessages(conversationId, (messages) => [...messages.slice(0, branchSplit), ...replacementTail]);
+
+      if (!isRegen) {
+        updateMessages(conversationId, (messages) => [...messages, ...replacementTail]);
+      } else {
+        updateMessages(conversationId, (messages) => [...messages.slice(0, branchSplit), ...replacementTail]);
+      }
     };
 
     if (useComparison) {
