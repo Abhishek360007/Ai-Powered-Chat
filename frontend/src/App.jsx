@@ -314,6 +314,7 @@ function ChatWorkspace({ account, accountError, onSignIn, onSignOut, theme, onTo
       systemPrompt: customSystemPrompt || null,
     };
     const isRegen = promptIndex < active.messages.length;
+    const branchSplit = isRegen ? (regenerateOnly ? promptIndex + 1 : promptIndex) : promptIndex;
     const useComparison = compareMode || (isRegen && Boolean(oldReply?.comparison));
     const controller = new AbortController();
     abortRef.current = controller;
